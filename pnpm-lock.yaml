@@ -166,7 +166,7 @@ overrides:
   '@react-native/metro-config': 0.88.1
 
 patchedDependencies:
-  react-native-webrtc@124.0.8: 44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd
+  react-native-webrtc@155.0.1: 44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd
 
 importers:
 
@@ -210,7 +210,7 @@ importers:
         version: 7.4.6
       '@libp2p/webrtc':
         specifier: 7.0.3
-        version: 7.0.3(react-native-webrtc@124.0.8(patch_hash=44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2))
+        version: 7.0.3(react-native-webrtc@155.0.1(patch_hash=44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2))
       '@libp2p/websockets':
         specifier: 10.1.26
         version: 10.1.26
@@ -326,8 +326,8 @@ importers:
         specifier: 4.0.0
         version: 4.0.0(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))
       react-native-webrtc:
-        specifier: 124.0.8
-        version: 124.0.8(patch_hash=44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2)
+        specifier: 155.0.1
+        version: 155.0.1(patch_hash=44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2)
       react-native-worklets:
         specifier: 0.13.0
         version: 0.13.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)
@@ -3396,8 +3396,8 @@ packages:
     peerDependencies:
       react-native: '*'
 
-  react-native-webrtc@124.0.8:
-    resolution: {integrity: sha512-uuQxvmk+mvnk5U0tr+1N42sKZqgm41fJrBA+fmCvML9J9P4roSh2So82t5RHAlu/vE9vxu5AKgivAiH61clCBg==}
+  react-native-webrtc@155.0.1:
+    resolution: {integrity: sha512-xQ71L3l1yE9o7H0VWupktdib08OXt5hnGspQYTSW1S3sYqXQHkYx8ZY9HNjw8o1FfBZuoFJ/ypGTUzky6YHnsQ==}
     peerDependencies:
       react-native: '>=0.60.0'
 
@@ -5284,7 +5284,7 @@ snapshots:
       uint8arraylist: 3.0.2
       uint8arrays: 6.1.1
 
-  '@libp2p/webrtc@7.0.3(react-native-webrtc@124.0.8(patch_hash=44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2))':
+  '@libp2p/webrtc@7.0.3(react-native-webrtc@155.0.1(patch_hash=44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2))':
     dependencies:
       '@chainsafe/is-ip': 2.1.0
       '@libp2p/crypto': 5.2.0
@@ -5318,7 +5318,7 @@ snapshots:
       uint8arraylist: 3.0.2
       uint8arrays: 6.1.1
     optionalDependencies:
-      react-native-webrtc: 124.0.8(patch_hash=44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2)
+      react-native-webrtc: 155.0.1(patch_hash=44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2)
 
   '@libp2p/websockets@10.1.26':
     dependencies:
@@ -7771,7 +7771,7 @@ snapshots:
     dependencies:
       react-native: 0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2)
 
-  react-native-webrtc@124.0.8(patch_hash=44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2):
+  react-native-webrtc@155.0.1(patch_hash=44d64639c833bfd3966100a74d0dbcee43331476873dc16a5a545f42dcf7cddd)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2):
     dependencies:
       base64-js: 1.5.1
       debug: 4.3.4(supports-color@10.2.2)

@@ -7,4 +7,4 @@ minimumReleaseAgeExclude:
 overrides:
   '@react-native/metro-config': 0.88.1
 patchedDependencies:
-  react-native-webrtc@124.0.8: patches/react-native-webrtc@124.0.8.patch
+  react-native-webrtc@155.0.1: patches/react-native-webrtc@155.0.1.patch
