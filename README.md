@@ -107,7 +107,7 @@ This is a development MVP, not a production wallet. It has not received a securi
 
 ## Experimental SPHINCS+ testnet account
 
-In **Settings → App information**, enable **Developer Mode**, then choose **Add Wallet → Create SPHINCS+ test wallet** or **Restore SPHINCS+ test wallet**. Only use CKB testnet funds. Transfers and receive addresses are local to the app; Khie app pairing, arbitrary-message signing, private-key export and mainnet are not supported for this account. The existing software and Cryptape Trust accounts retain their existing key formats and network options.
+In **Settings → App information**, turn **Simple mode** off, then choose **Add Wallet → Create SPHINCS+ test wallet** or **Restore SPHINCS+ test wallet**. Only use CKB testnet funds. Transfers and receive addresses are local to the app; Khie app pairing, arbitrary-message signing, private-key export and mainnet are not supported for this account. The existing software and Cryptape Trust accounts retain their existing key formats and network options.
 
 New experimental accounts generate a separate, 24-word BIP39 mnemonic. Back it up with the account type; to reproduce the same address, choose **Restore SPHINCS+ test wallet** rather than the standard restore entry. Khie derives the 48-byte SLH-DSA-SHA2-128s keygen seed via HKDF-SHA-256 (empty salt, UTF-8 info `khie/ckb/slh-dsa-sha2-128s/v1`) from the standard BIP39 seed with no additional passphrase. This is a Khie experimental derivation convention, not a standardized CKB wallet backup format. Do not downgrade to older Khie builds while an experimental profile is present.
 
