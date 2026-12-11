@@ -2,6 +2,7 @@ import {
   bytesFrom,
   ClientPublicMainnet,
   ClientPublicTestnet,
+  ClientTransactionResponse,
   hexFrom,
   SignerSignType,
   Transaction,
@@ -78,9 +79,19 @@ describe("experimental SPHINCS+ account", () => {
     const send = vi.spyOn(network, "sendTransaction").mockResolvedValue(txHash);
     const signer = new KhieSignerAdapter(network, backend);
     const { script: lock } = await signer.getRecommendedAddressObj();
+    const previous = Transaction.from({
+      outputs: [0, 1].map(() => ({ capacity: 100_00000000n, lock })),
+      outputsData: ["0x", "0x"],
+    });
+    const readPrevious = vi.spyOn(network, "getTransactionNoCache").mockImplementation(async (hash) =>
+      hash === previous.hash() ? ClientTransactionResponse.from({
+        transaction: previous,
+        status: "committed",
+      }) : undefined,
+    );
     const tx = Transaction.from({
-      inputs: [1, 2].map((id) => ({
-        outPoint: { txHash: "0x" + ("0" + id).repeat(32), index: 0 },
+      inputs: [0, 1].map((index) => ({
+        outPoint: { txHash: previous.hash(), index },
         cellOutput: { capacity: 100_00000000n, lock },
         outputData: "0x",
       })),
@@ -92,6 +103,7 @@ describe("experimental SPHINCS+ account", () => {
     expect(tx.outputs[1]?.lock.eq(lock)).toBe(true);
     expect(await signer.sendTransaction(tx)).toBe(txHash);
     expect(unlock).toHaveBeenCalledExactlyOnceWith("signTransaction", undefined);
+    expect(readPrevious).toHaveBeenCalledWith(previous.hash());
     expect(send).toHaveBeenCalledOnce();
     const [signedLike, validator] = send.mock.calls[0]!;
     const signed = Transaction.from(signedLike);

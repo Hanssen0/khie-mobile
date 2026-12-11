@@ -2,7 +2,7 @@ import {
   Address,
   bytesFrom,
   type BytesLike,
-  type Cell,
+  type CellAny,
   CellDep,
   type CellDepLike,
   type Client,
@@ -114,7 +114,7 @@ function writeBytesOpt(hasher: HasherCkb, value: Hex | undefined): void {
 
 function messageAll(
   transaction: Transaction,
-  inputs: Cell[],
+  inputs: CellAny[],
   group: number[],
   witness: WitnessArgs,
 ): Uint8Array {
@@ -197,7 +197,43 @@ export class SignerCkbSphincs extends Signer {
     ];
   }
 
-  private getGroup(inputs: Cell[]): number[] {
+  private async resolveInputs(tx: Transaction): Promise<CellAny[]> {
+    // The Cell cache and attached input metadata may come from an indexer
+    // request without data. Read the immutable, full previous transaction
+    // instead and verify its raw hash before using the output bytes.
+    const previous = new Map<Hex, Promise<Transaction | undefined>>();
+    return Promise.all(
+      tx.inputs.map(async (input) => {
+        const { txHash, index } = input.previousOutput;
+        let pending = previous.get(txHash);
+        if (!pending) {
+          pending = (async () => {
+            const cached =
+              await this.client.cache.getTransactionResponse(txHash);
+            if (cached?.transaction.hash() === txHash) {
+              return cached.transaction;
+            }
+            const result = await this.client.getTransaction(txHash);
+            return result?.transaction.hash() === txHash
+              ? result.transaction
+              : undefined;
+          })();
+          previous.set(txHash, pending);
+        }
+        const output = (await pending)?.getOutput(index);
+        if (!output) {
+          throw new Error(
+            `Unable to resolve SPHINCS+ input ${txHash}:${index}`,
+          );
+        }
+        input.cellOutput = output.cellOutput.clone();
+        input.outputData = output.outputData;
+        return output;
+      }),
+    );
+  }
+
+  private getGroup(inputs: CellAny[]): number[] {
     return inputs.flatMap(({ cellOutput }, i) =>
       cellOutput.lock.eq(this.lock) ? [i] : [],
     );
@@ -207,11 +243,11 @@ export class SignerCkbSphincs extends Signer {
     return WITNESS_PREFIX + this.publicKey.slice(2);
   }
 
-  override async prepareTransaction(txLike: TransactionLike): Promise<Transaction> {
+  override async prepareTransaction(
+    txLike: TransactionLike,
+  ): Promise<Transaction> {
     const tx = Transaction.from(txLike).clone();
-    const [first] = this.getGroup(
-      await Promise.all(tx.inputs.map((input) => input.getCell(this.client))),
-    );
+    const [first] = this.getGroup(await this.resolveInputs(tx));
     if (first === undefined) {
       return tx;
     }
@@ -224,11 +260,11 @@ export class SignerCkbSphincs extends Signer {
     return tx;
   }
 
-  override async signOnlyTransaction(txLike: TransactionLike): Promise<Transaction> {
+  override async signOnlyTransaction(
+    txLike: TransactionLike,
+  ): Promise<Transaction> {
     const tx = Transaction.from(txLike).clone();
-    const inputs = await Promise.all(
-      tx.inputs.map((input) => input.getCell(this.client)),
-    );
+    const inputs = await this.resolveInputs(tx);
     const group = this.getGroup(inputs);
     const [first] = group;
     if (first === undefined) {
