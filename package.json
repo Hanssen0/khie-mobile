@@ -30,6 +30,8 @@
     "@libp2p/websockets": "10.1.28",
     "@multiformats/multiaddr": "13.0.3",
     "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "@noble/post-quantum": "0.6.1",
     "@react-native-vector-icons/material-design-icons": "14.0.0",
     "@react-navigation/bottom-tabs": "^7.18.18",
     "@react-navigation/native": "^7.3.18",

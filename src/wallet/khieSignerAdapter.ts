@@ -8,7 +8,7 @@ import {
   type TransactionLike,
 } from "@ckb-ccc/core";
 
-import type { SigningBackend } from "./types";
+import { SPHINCS_ALGORITHM, type SigningBackend } from "./types";
 
 export class KhieSignerAdapter extends Signer {
   private readonly reader: Signer;
@@ -61,6 +61,16 @@ export class KhieSignerAdapter extends Signer {
     return this.backend.withSigner(this.client, "message", (signer) =>
       signer.signMessageRaw(message),
     );
+  }
+
+  override async sendTransaction(tx: TransactionLike) {
+    if (this.backend.account.algorithm !== SPHINCS_ALGORITHM) {
+      return super.sendTransaction(tx);
+    }
+    // CKB's standard output policy can reject SPHINCS+ change. Do not change
+    // the default for other accounts. This continues to apply CCC's fee check
+    // and CKB consensus validation; the backend rejects mainnet.
+    return this.client.sendTransaction(await this.signTransaction(tx), "passthrough");
   }
 
   override signOnlyTransaction(tx: TransactionLike): Promise<Transaction> {
