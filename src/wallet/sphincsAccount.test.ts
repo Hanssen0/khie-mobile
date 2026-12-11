@@ -1,0 +1,140 @@
+import {
+  bytesFrom,
+  ClientPublicMainnet,
+  ClientPublicTestnet,
+  ClientTransactionResponse,
+  hexFrom,
+  SignerSignType,
+  Transaction,
+} from "@ckb-ccc/core";
+import { slh_dsa_sha2_128s } from "@noble/post-quantum/slh-dsa.js";
+import { describe, expect, it, vi } from "vitest";
+
+import { deriveAccount, mnemonicFromEntropy } from "./derivation";
+import { KhieSignerAdapter } from "./khieSignerAdapter";
+import { LocalMnemonicSigningBackend } from "./localMnemonicBackend";
+import { SPHINCS_ALGORITHM } from "./types";
+import { SignerCkbSphincs, SPHINCS_LOCK_TESTNET } from "./vendor/ccc-sphincs-lock";
+
+vi.mock("./cryptoProvider", () => ({
+  secureRandomBytes: (length: number) => new Uint8Array(length).fill(42),
+}));
+
+const mnemonic = mnemonicFromEntropy(new Uint8Array(32));
+const expectedPublicKey =
+  "0x76cd8809f8f1b818fda8adb99e82bd84122e784947af5ed2900022629dd0be4f";
+const expectedArgs =
+  "0xb950461c476d5f6274b4e7577eea80eff2cc04206f3cb0d3291af4532e81a79c";
+
+function backendFixture() {
+  const { account, privateKey } = deriveAccount(mnemonic, SPHINCS_ALGORITHM);
+  privateKey.fill(0);
+  const unlock = vi.fn(async () => mnemonic);
+  return { account, backend: new LocalMnemonicSigningBackend(account, unlock), unlock };
+}
+
+describe("experimental SPHINCS+ account", () => {
+  it("recovers the same testnet address from the mnemonic and account type", async () => {
+    const { account, backend } = backendFixture();
+    expect(mnemonic.split(" ")).toHaveLength(24);
+    expect(account.publicKey).toBe(expectedPublicKey);
+    const signer = backend.getReadOnlySigner(new ClientPublicTestnet());
+    const address = await signer.getRecommendedAddressObj();
+    expect(address.toString()).toMatch(/^ckt1/);
+    expect(address.script.args).toBe(expectedArgs);
+    expect(address.script.hashType).toBe("data1");
+    expect(signer.signType).toBe(SignerSignType.Unknown);
+    const restored = deriveAccount(mnemonic, SPHINCS_ALGORITHM);
+    try {
+      expect(restored.account).toEqual(account);
+    } finally {
+      restored.privateKey.fill(0);
+    }
+    const legacy = deriveAccount(mnemonic);
+    try {
+      expect(legacy.account.publicKey).not.toBe(account.publicKey);
+      expect(legacy.account.algorithm).toBeUndefined();
+    } finally {
+      legacy.privateKey.fill(0);
+    }
+  });
+
+  it("rejects mainnet and arbitrary-message requests before accessing the vault", async () => {
+    const { backend, unlock } = backendFixture();
+    const mainnet = new ClientPublicMainnet();
+    const testnet = new ClientPublicTestnet();
+    const operation = vi.fn();
+    expect(() => backend.getReadOnlySigner(mainnet)).toThrow("testnet only");
+    await expect(backend.withSigner(mainnet, "transaction", operation)).rejects.toThrow("testnet only");
+    await expect(backend.withSigner(testnet, "message", operation)).rejects.toThrow("message signing");
+    await expect(backend.exportPrivateKey()).rejects.toThrow("mnemonic");
+    expect(unlock).not.toHaveBeenCalled();
+    expect(operation).not.toHaveBeenCalled();
+  });
+
+  it("uses the restored key, single group witness, and testnet-only RPC policy for a spend", async () => {
+    const { account, backend, unlock } = backendFixture();
+    const network = new ClientPublicTestnet();
+    const txHash = hexFrom("0x" + "77".repeat(32));
+    const send = vi.spyOn(network, "sendTransaction").mockResolvedValue(txHash);
+    const signer = new KhieSignerAdapter(network, backend);
+    const { script: lock } = await signer.getRecommendedAddressObj();
+    const previous = Transaction.from({
+      outputs: [0, 1].map(() => ({ capacity: 100_00000000n, lock })),
+      outputsData: ["0x", "0x"],
+    });
+    const readPrevious = vi.spyOn(network, "getTransactionNoCache").mockImplementation(async (hash) =>
+      hash === previous.hash() ? ClientTransactionResponse.from({
+        transaction: previous,
+        status: "committed",
+      }) : undefined,
+    );
+    const tx = Transaction.from({
+      inputs: [0, 1].map((index) => ({
+        outPoint: { txHash: previous.hash(), index },
+        cellOutput: { capacity: 100_00000000n, lock },
+        outputData: "0x",
+      })),
+      outputs: [{ capacity: 100_00000000n, lock }],
+    });
+    await tx.completeFeeBy(signer, 1_000n, undefined, { shouldAddInputs: false });
+    expect(unlock).not.toHaveBeenCalled();
+    expect(tx.outputs).toHaveLength(2);
+    expect(tx.outputs[1]?.lock.eq(lock)).toBe(true);
+    expect(await signer.sendTransaction(tx)).toBe(txHash);
+    expect(unlock).toHaveBeenCalledExactlyOnceWith("signTransaction", undefined);
+    expect(readPrevious).toHaveBeenCalledWith(previous.hash());
+    expect(send).toHaveBeenCalledOnce();
+    const [signedLike, validator] = send.mock.calls[0]!;
+    const signed = Transaction.from(signedLike);
+    expect(validator).toBe("passthrough");
+    expect(signed.hash()).toBe(tx.hash());
+    expect(signed.toBytes().length).toBe(tx.toBytes().length);
+
+    // Check the actual signature generated by the backend, against the hash
+    // requested by the same pinned adapter. CCC verifies its digest with an
+    // independent vector; this test checks the wallet/adapter integration.
+    const capture = vi.fn((_: Uint8Array) => new Uint8Array(7856));
+    const reference = new SignerCkbSphincs(network, {
+      publicKey: account.publicKey,
+      deployment: SPHINCS_LOCK_TESTNET,
+      signDigest: capture,
+    });
+    await reference.signOnlyTransaction(tx);
+    const signature = bytesFrom(signed.getWitnessArgsUnsafe(0)!.lock!).slice(5 + 32);
+    expect(signature).toHaveLength(7856);
+    expect(slh_dsa_sha2_128s.verify(signature, capture.mock.calls[0]![0], bytesFrom(account.publicKey))).toBe(true);
+  }, 20_000);
+
+  it("honors wallet request cancellation after unlock", async () => {
+    const { account } = backendFixture();
+    const controller = new AbortController();
+    const backend = new LocalMnemonicSigningBackend(account, async () => {
+      controller.abort(new Error("user canceled"));
+      return mnemonic;
+    }).forRequest(controller.signal, () => undefined);
+    const operation = vi.fn();
+    await expect(backend.withSigner(new ClientPublicTestnet(), "transaction", operation)).rejects.toThrow("user canceled");
+    expect(operation).not.toHaveBeenCalled();
+  });
+});

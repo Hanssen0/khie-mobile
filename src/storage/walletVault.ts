@@ -11,6 +11,7 @@ import {
   encryptMasterKey,
   generateMasterKey,
 } from "../wallet/masterKeyEnvelope";
+import { SPHINCS_ALGORITHM, SPHINCS_DERIVATION_PATH } from "../wallet/types";
 import type {
   AccountDescriptor,
   CryptapeTrustWalletProfile,
@@ -139,7 +140,7 @@ export class SecureStoreWalletVault implements WalletVault {
     if (initialization && credential.kind !== "password") {
       throw new LocalizedError("masterPasswordRequired", "Set the master password first");
     }
-    const id = walletIdFromPublicKey(account.publicKey);
+    const id = walletIdFromPublicKey(account.publicKey, account.algorithm);
     const existing = current.wallets.find((wallet) => wallet.id === id);
     const profile: MnemonicWalletProfile = {
       ...account,
@@ -462,12 +463,16 @@ function mnemonicKeystoreKey(walletId: string): string {
   return `${KEYSTORE_KEY_PREFIX}${walletId}`;
 }
 
-export function walletIdFromPublicKey(publicKey: string): string {
+export function walletIdFromPublicKey(
+  publicKey: string,
+  algorithm?: AccountDescriptor["algorithm"],
+): string {
   const id = publicKey.replace(/^0x/, "").toLowerCase();
-  if (!/^[0-9a-f]{66}$/.test(id)) {
+  const sphincs = algorithm === SPHINCS_ALGORITHM;
+  if (!(sphincs ? /^[0-9a-f]{64}$/ : /^[0-9a-f]{66}$/).test(id)) {
     throw new LocalizedError("invalidProfile", "Invalid wallet profile");
   }
-  return id;
+  return sphincs ? ("sphincs." + id) : id;
 }
 
 export function cryptapeTrustWalletId(deviceId: string): string {
@@ -531,8 +536,11 @@ function isWalletProfile(value: unknown): value is WalletProfile {
   }
   if (profile.kind !== "mnemonic") return false;
   return (
-    profile.id === walletIdFromPublicKey(profile.publicKey ?? "") &&
     typeof profile.publicKey === "string" &&
-    typeof profile.derivationPath === "string"
+    (profile.algorithm === undefined || profile.algorithm === SPHINCS_ALGORITHM) &&
+    profile.id === walletIdFromPublicKey(profile.publicKey, profile.algorithm) &&
+    (profile.algorithm === SPHINCS_ALGORITHM
+      ? profile.derivationPath === SPHINCS_DERIVATION_PATH
+      : typeof profile.derivationPath === "string" && profile.derivationPath !== SPHINCS_DERIVATION_PATH)
   );
 }

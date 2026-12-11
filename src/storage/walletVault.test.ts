@@ -55,7 +55,7 @@ vi.mock("expo-secure-store", () => secureStore);
 vi.mock("../wallet/masterKeyEnvelope", () => masterKeyEnvelope);
 vi.mock("../wallet/mnemonicKeystore", () => mnemonicKeystore);
 
-import { CKB_DERIVATION_PATH } from "../wallet/types";
+import { CKB_DERIVATION_PATH, SPHINCS_ALGORITHM, SPHINCS_DERIVATION_PATH } from "../wallet/types";
 import {
   SecureStoreWalletVault,
   WalletSecretUnavailableError,
@@ -95,6 +95,24 @@ describe("SecureStoreWalletVault", () => {
     secureStore.deleteItemAsync.mockImplementation(async (key: string) => {
       values.delete(key);
     });
+  });
+
+  it("stores an independent experimental mnemonic profile next to a legacy account", async () => {
+    const vault = new SecureStoreWalletVault();
+    await vault.save(account(publicKey), "first mnemonic", passwordCredential("credential-1"), { biometricUnlock: false });
+    const experimentalPublicKey = "0x" + "ab".repeat(32);
+    const state = await vault.save({
+      algorithm: SPHINCS_ALGORITHM,
+      derivationPath: SPHINCS_DERIVATION_PATH,
+      publicKey: experimentalPublicKey,
+    }, "second mnemonic", passwordCredential("credential-1"));
+    const experimentalId = "sphincs." + experimentalPublicKey.slice(2);
+    expect(state.selectedWalletId).toBe(experimentalId);
+    expect(await vault.loadWallets()).toEqual(state);
+    expect(await vault.readMnemonic(experimentalId, passwordCredential("credential-1"))).toBe("second mnemonic");
+    expect(await vault.readMnemonic(walletId, passwordCredential("credential-1"))).toBe("first mnemonic");
+    await vault.remove(experimentalId);
+    expect(await vault.readMnemonic(walletId, passwordCredential("credential-1"))).toBe("first mnemonic");
   });
 
   it("creates one master key and stores its biometric copy", async () => {

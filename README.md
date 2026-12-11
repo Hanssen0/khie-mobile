@@ -104,3 +104,11 @@ The Trust/NKey bridge is adapted from the MIT-licensed [`cryptape/trust-android`
 ## Limitations and risk
 
 This is a development MVP, not a production wallet. It has not received a security audit, release hardening or Play Store review. Testnet is the default. Mainnet use and asset risk are the user's responsibility. Real-device acceptance still requires testing both QR directions, relay-only operation and an observed `direct === true` WebRTC connection against the current CCC Connector page.
+
+## Experimental SPHINCS+ testnet account
+
+In **Settings → App information**, turn **Simple mode** off, then choose **Add Wallet → Create SPHINCS+ test wallet** or **Restore SPHINCS+ test wallet**. Only use CKB testnet funds. Transfers and receive addresses are local to the app; Khie app pairing, arbitrary-message signing, private-key export and mainnet are not supported for this account. The existing software and Cryptape Trust accounts retain their existing key formats and network options.
+
+New experimental accounts generate a separate, 24-word BIP39 mnemonic. Back it up with the account type; to reproduce the same address, choose **Restore SPHINCS+ test wallet** rather than the standard restore entry. Khie derives the 48-byte SLH-DSA-SHA2-128s keygen seed via HKDF-SHA-256 (empty salt, UTF-8 info `khie/ckb/slh-dsa-sha2-128s/v1`) from the standard BIP39 seed with no additional passphrase. This is a Khie experimental derivation convention, not a standardized CKB wallet backup format. Do not downgrade to older Khie builds while an experimental profile is present.
+
+The draft uses the [pinned CCC lock adapter snapshot](src/wallet/vendor/README.md). CKB consensus and CCC fee limits still apply; the SPHINCS+ send path explicitly opts into the RPC's custom script policy so that testnet change can use the SPHINCS+ lock.

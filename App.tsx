@@ -112,7 +112,7 @@ import {
   prepareTrustKeyImport,
 } from "./src/wallet/trustSignature";
 import { assertWalletPassword } from "./src/wallet/password";
-import type { Network, WalletState } from "./src/wallet/types";
+import { SPHINCS_ALGORITHM, isExperimentalSphincs, type Network, type WalletState } from "./src/wallet/types";
 import { walletDarkTheme, walletLightTheme } from "./src/theme";
 import {
   fetchLatestRelease,
@@ -843,6 +843,8 @@ function WalletApp({
   const profile =
     walletState.wallets.find((wallet) => wallet.id === walletState.selectedWalletId) ??
     walletState.wallets[0];
+  const sphincs = isExperimentalSphincs(profile);
+  const walletNetwork = sphincs ? "testnet" : network;
 
   const persistUpdateSettings = useCallback(
     async (settings: UpdateSettings) => {
@@ -1118,35 +1120,40 @@ function WalletApp({
   const backend = profile?.kind === "cryptape-trust" ? trustBackend : localBackend;
   const backendRef = useRef(backend);
   backendRef.current = backend;
+  const walletClient = clients.current[walletNetwork];
+  const walletSigner = useMemo(
+    () => backend ? new KhieSignerAdapter(walletClient, backend) : undefined,
+    [backend, walletClient],
+  );
 
   const selectNetwork = useCallback(
     (next: Network) => {
       invalidateProviderSession();
       networkRef.current = next;
       setNetwork(next);
-      if (backend) {
+      if (backend && !sphincs) {
         signerRef.current = new KhieSignerAdapter(clients.current[next], backend);
       }
     },
-    [backend, invalidateProviderSession],
+    [backend, invalidateProviderSession, sphincs],
   );
 
   useEffect(() => {
     invalidateProviderSession();
-    if (!backend) {
+    if (!backend || sphincs) {
       signerRef.current = undefined;
       return;
     }
     signerRef.current = new KhieSignerAdapter(clients.current[networkRef.current], backend);
-  }, [backend, invalidateProviderSession]);
+  }, [backend, invalidateProviderSession, sphincs]);
 
   useEffect(() => {
-    if (!backendRef.current) {
+    if (!backendRef.current || sphincs) {
       return;
     }
     const openProviderSession = () => {
       const currentBackend = backendRef.current;
-      if (!currentBackend) {
+      if (!currentBackend || currentBackend.account.algorithm === SPHINCS_ALGORITHM) {
         return undefined;
       }
       let approved:
@@ -1203,7 +1210,7 @@ function WalletApp({
         }),
         confirmRequest: async (request, options) => {
           const currentBackend = backendRef.current;
-          if (!currentBackend) {
+          if (!currentBackend || currentBackend.account.algorithm === SPHINCS_ALGORITHM) {
             throw new LocalizedError(
               "walletUnavailable",
               "Wallet is unavailable",
@@ -1286,7 +1293,7 @@ function WalletApp({
       void dismissKhieRequestNotification().catch(() => undefined);
       void Promise.all([session.close(), providerSessionOwner?.dispose()]);
     };
-  }, [approvalQueue, backend?.account.publicKey, invalidateProviderSession, profile?.kind]);
+  }, [approvalQueue, backend?.account.publicKey, invalidateProviderSession, profile?.kind, sphincs]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
@@ -1300,7 +1307,7 @@ function WalletApp({
 
   const changeNetwork = useCallback(
     (next: Network) => {
-      if (next === networkRef.current) {
+      if (sphincs || next === networkRef.current) {
         return;
       }
       if (sessionState.paired) {
@@ -1309,7 +1316,7 @@ function WalletApp({
       approvalQueue.cancelAll("Network changed");
       selectNetwork(next);
     },
-    [approvalQueue, selectNetwork, sessionState.paired],
+    [approvalQueue, selectNetwork, sessionState.paired, sphincs],
   );
 
   const saveRpcUrls = useCallback(
@@ -1322,19 +1329,20 @@ function WalletApp({
       setRpcUrls(saved);
       approvalQueue.cancelAll("Network RPC URL changed");
       invalidateProviderSession();
-      if (backend) {
+      if (backend && !sphincs) {
         signerRef.current = new KhieSignerAdapter(
           clients.current[networkRef.current],
           backend,
         );
       }
     },
-    [approvalQueue, backend, invalidateProviderSession, networkSettings],
+    [approvalQueue, backend, invalidateProviderSession, networkSettings, sphincs],
   );
 
   const pairKhieEndpoint = useCallback(async (endpoint: string) => {
     const session = sessionRef.current;
-    if (!session || !endpoint.trim() || pairingInProgressRef.current) {
+    if (sphincs || backendRef.current?.account.algorithm === SPHINCS_ALGORITHM ||
+        !session || !endpoint.trim() || pairingInProgressRef.current) {
       return false;
     }
     pairingInProgressRef.current = true;
@@ -1345,11 +1353,11 @@ function WalletApp({
       pairingInProgressRef.current = false;
       setPairing(false);
     }
-  }, []);
+  }, [sphincs]);
 
   useEffect(() => {
     if (!pendingKhieEndpoint || loading) return;
-    if (!backend || addingWallet) {
+    if (sphincs || !backend || addingWallet) {
       setPendingKhieEndpoint(undefined);
       return;
     }
@@ -1362,7 +1370,7 @@ function WalletApp({
     if (!sessionState.paired && !pairingInProgressRef.current) {
       void pairKhieEndpoint(pendingKhieEndpoint);
     }
-  }, [addingWallet, backend, loading, pairKhieEndpoint, pendingKhieEndpoint, screen, sessionState]);
+  }, [addingWallet, backend, loading, pairKhieEndpoint, pendingKhieEndpoint, screen, sessionState, sphincs]);
 
   const cancelKhiePairing = useCallback(() => {
     sessionRef.current?.cancelPairing();
@@ -1878,8 +1886,8 @@ function WalletApp({
       screen={screen}
       profile={profile}
       wallets={walletState.wallets}
-      signer={signerRef.current}
-      network={network}
+      signer={walletSigner}
+      network={walletNetwork}
       onboarding={{
         mode: onboarding,
         vault,
