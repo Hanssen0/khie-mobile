@@ -200,14 +200,14 @@ importers:
         specifier: 3.4.0
         version: 3.4.0
       '@libp2p/interface-internal':
-        specifier: 3.2.4
-        version: 3.2.4
+        specifier: 3.2.5
+        version: 3.2.5
       '@libp2p/utils':
         specifier: 7.4.7
         version: 7.4.7
       '@libp2p/webrtc':
-        specifier: 7.0.6
-        version: 7.0.6(react-native-webrtc@155.0.2(react-native@0.89.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2))
+        specifier: 8.0.1
+        version: 8.0.1(react-native-webrtc@155.0.2(react-native@0.89.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2))
       '@libp2p/websockets':
         specifier: 10.1.28
         version: 10.1.28
@@ -281,8 +281,8 @@ importers:
         specifier: 11.0.1
         version: 11.0.1
       libp2p:
-        specifier: 3.5.4
-        version: 3.5.4
+        specifier: 3.5.6
+        version: 3.5.6
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -1053,8 +1053,8 @@ packages:
   '@libp2p/identify@4.1.20':
     resolution: {integrity: sha512-X4b7+RUPr/GiruYGJk6lS68rwvEKOASqBUB5md7alvXHIEZl3qak6PZk+GrwgtP1WAQkMdkWSRCzPB8g9jVzgg==}
 
-  '@libp2p/interface-internal@3.2.4':
-    resolution: {integrity: sha512-EAI/IrWBfoAda3j2OhL5fDji00ma8xTuYetqCcCdmV/NJsVxIHbSzSxRDuAvocyTBy1o/o2V5uglgV3pReLYdA==}
+  '@libp2p/interface-internal@3.2.5':
+    resolution: {integrity: sha512-x6kKXnkRttUk+hoE7pGzwcexqQkwDCAdUadzH8qgOqtqlHF3OpmsyY3W5kYdi6njlcKWVDsoLXzW5uvPU6GqMA==}
 
   '@libp2p/interface@3.4.0':
     resolution: {integrity: sha512-WBBw0NyLAWZz2HYfG2bXjBB2Qa0Aa6ssrQQCLZXHaMEJTdXiEagmQDojqXpy2Y6uvn1C+c4vBJkUulrgV0nfsg==}
@@ -1068,11 +1068,11 @@ packages:
   '@libp2p/multistream-select@7.0.34':
     resolution: {integrity: sha512-LWCBVONWKW0KGBkI24wYM1edlMa1YU4jZ49mc9xiNSY+YoZvLpKsGOSgue6I9t7eZV5mXFlj2CmjVRe9fsF3lg==}
 
-  '@libp2p/noise@17.0.10':
-    resolution: {integrity: sha512-5R/ybxI/sbgrlSBym0nfjGRrEon4WQjM58XjlTKs3SOs/fCqD2NX8FanaptxsMnFSDr6dbpRrWFBXyS9uuVkVw==}
+  '@libp2p/noise@17.0.12':
+    resolution: {integrity: sha512-11y/rDrnMDqolc+Xhfmg/AgKpYypMy2cui/HHvggM4tiHy0i+KhjW5mmHg0+85ywtlIS0WnzRbXbDTQsPeu9rA==}
 
-  '@libp2p/peer-collections@7.0.34':
-    resolution: {integrity: sha512-RiJ5npHn4mk04StGBnTpBiIc9ZTP7f5CObJY1r/Y+c9m4tCA/LUQqgPEELZfckAFbNcjqoSt455I61BkGvHsBw==}
+  '@libp2p/peer-collections@7.0.35':
+    resolution: {integrity: sha512-tLWuuN7rT1BYYBRyrGt8scfenJ3lJEu5AKJlcAMXTdqA+ChcxQAk5WytNUSSVs1P1Fscke9yhl6k+aE1MZI2hQ==}
 
   '@libp2p/peer-id@6.0.15':
     resolution: {integrity: sha512-aIbYJcldMNOIzmm9J57aESjZInYFdrQ9AY0ij+qn0Oam2vBxDfEIJZxJu+JzVkB2rVvT+FHDQXKWT2nAqNgB8w==}
@@ -1083,14 +1083,14 @@ packages:
   '@libp2p/peer-record@9.0.20':
     resolution: {integrity: sha512-mhpr+LNx/9iGiko0IW1pSVEqJwl4WUHOIxv7ekRj4wBnnU99ALMhweNncWnjq7+hXAHZ47lr1ayhDSldpfuflA==}
 
-  '@libp2p/peer-store@12.0.35':
-    resolution: {integrity: sha512-CbNVJ5lgFL438+xuXVrJOn3DHpuGuO/NEBIvGVC2QGDDZ63WJIXDwT/euo3POB4KM+rcNo/CBSCDNRMhLNqogA==}
+  '@libp2p/peer-store@12.0.37':
+    resolution: {integrity: sha512-4e1IvXvXpBaeQwuHXeiA+xUaVr7g4du2ehdmDotc+VRKM+G2I5F3kqnJeId3mvBYS+bgI7O4jliJAfZkMNXU2Q==}
 
   '@libp2p/utils@7.4.7':
     resolution: {integrity: sha512-zCK7xu005eHzQic9eRtuJ55aXOcvPtcqNfi5CXeTjXC+eZ7SdMkS7473owSA+7TslXVEdl/ieBv5yOGByDNnqQ==}
 
-  '@libp2p/webrtc@7.0.6':
-    resolution: {integrity: sha512-9wqT1o4tjibR9q6jbnNleHcgNbM7k/73Xrhl9KcFZ5q4ASg5E1u0bCGY0yrDo4gcPEJc46YSjBBgipcR5aYPSA==}
+  '@libp2p/webrtc@8.0.1':
+    resolution: {integrity: sha512-myliemHvscwi/TtYYLhc11edfXeCkL+tBeRhdc/RyROUZ3g59GRicg6QKm9UGCiE8mVmqZ6YVSaUHceAGkUVUA==}
     peerDependencies:
       react-native-webrtc: ^155.0.1
     peerDependenciesMeta:
@@ -2842,8 +2842,8 @@ packages:
     resolution: {integrity: sha512-qsda+H8jTaUaN/x5vzW2rzc+8Rw4TAQ/4KjB46IwK5VH+IlVeeeje/EoZRpiXvIqjFgK84QffqPztGI3VBLG1A==}
     engines: {node: '>=6'}
 
-  libp2p@3.5.4:
-    resolution: {integrity: sha512-Yebs2n6y1fAONpVJJkyGXAO5xHTaamvSV/SkmBQWmxYC/lX05EqPKFPZExl5TFnMa36DsFbejJbNv96ikL1gkw==}
+  libp2p@3.5.6:
+    resolution: {integrity: sha512-M0esHaeDPut30RfEL9ZAGuPTJRi2Wv49hD3xeWNQsWVq9vzoff6U3kkg2VOX7/i0pwlrT0uUO6YhgHnAlXzO6w==}
 
   lightningcss-android-arm64@1.33.0:
     resolution: {integrity: sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==}
@@ -4705,7 +4705,7 @@ snapshots:
     dependencies:
       '@ckb-ccc/core': 1.24.0(typescript@7.0.2)(zod@3.25.76)
       '@libp2p/interface': 3.4.0
-      '@libp2p/interface-internal': 3.2.4
+      '@libp2p/interface-internal': 3.2.5
       '@libp2p/utils': 7.4.7
       '@multiformats/multiaddr': 13.0.3
       it-length-prefixed: 11.0.1
@@ -5171,8 +5171,8 @@ snapshots:
     dependencies:
       '@libp2p/crypto': 5.2.1
       '@libp2p/interface': 3.4.0
-      '@libp2p/interface-internal': 3.2.4
-      '@libp2p/peer-collections': 7.0.34
+      '@libp2p/interface-internal': 3.2.5
+      '@libp2p/peer-collections': 7.0.35
       '@libp2p/peer-id': 6.0.19
       '@libp2p/peer-record': 9.0.20
       '@libp2p/utils': 7.4.7
@@ -5212,7 +5212,7 @@ snapshots:
     dependencies:
       '@libp2p/crypto': 5.2.1
       '@libp2p/interface': 3.4.0
-      '@libp2p/interface-internal': 3.2.4
+      '@libp2p/interface-internal': 3.2.5
       '@libp2p/peer-id': 6.0.19
       '@libp2p/peer-record': 9.0.20
       '@libp2p/utils': 7.4.7
@@ -5225,10 +5225,10 @@ snapshots:
       uint8arraylist: 3.0.2
       uint8arrays: 6.1.1
 
-  '@libp2p/interface-internal@3.2.4':
+  '@libp2p/interface-internal@3.2.5':
     dependencies:
       '@libp2p/interface': 3.4.0
-      '@libp2p/peer-collections': 7.0.34
+      '@libp2p/peer-collections': 7.0.35
       '@multiformats/multiaddr': 13.0.3
       progress-events: 1.1.0
 
@@ -5268,7 +5268,7 @@ snapshots:
       uint8arraylist: 3.0.2
       uint8arrays: 6.1.1
 
-  '@libp2p/noise@17.0.10':
+  '@libp2p/noise@17.0.12':
     dependencies:
       '@chainsafe/as-chacha20poly1305': 0.1.0
       '@chainsafe/as-sha256': 1.2.5
@@ -5284,7 +5284,7 @@ snapshots:
       uint8arrays: 6.1.1
       wherearewe: 2.0.1
 
-  '@libp2p/peer-collections@7.0.34':
+  '@libp2p/peer-collections@7.0.35':
     dependencies:
       '@libp2p/interface': 3.4.0
       '@libp2p/peer-id': 6.0.19
@@ -5317,11 +5317,11 @@ snapshots:
       uint8arraylist: 3.0.2
       uint8arrays: 6.1.1
 
-  '@libp2p/peer-store@12.0.35':
+  '@libp2p/peer-store@12.0.37':
     dependencies:
       '@libp2p/crypto': 5.2.1
       '@libp2p/interface': 3.4.0
-      '@libp2p/peer-collections': 7.0.34
+      '@libp2p/peer-collections': 7.0.35
       '@libp2p/peer-id': 6.0.19
       '@libp2p/peer-record': 9.0.20
       '@multiformats/multiaddr': 13.0.3
@@ -5361,14 +5361,14 @@ snapshots:
       uint8arraylist: 3.0.2
       uint8arrays: 6.1.1
 
-  '@libp2p/webrtc@7.0.6(react-native-webrtc@155.0.2(react-native@0.89.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2))':
+  '@libp2p/webrtc@8.0.1(react-native-webrtc@155.0.2(react-native@0.89.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.0(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(supports-color@10.2.2))':
     dependencies:
       '@chainsafe/is-ip': 2.1.0
       '@libp2p/crypto': 5.2.1
       '@libp2p/interface': 3.4.0
-      '@libp2p/interface-internal': 3.2.4
+      '@libp2p/interface-internal': 3.2.5
       '@libp2p/keychain': 6.1.11
-      '@libp2p/noise': 17.0.10
+      '@libp2p/noise': 17.0.12
       '@libp2p/peer-id': 6.0.19
       '@libp2p/utils': 7.4.7
       '@multiformats/multiaddr': 13.0.3
@@ -7208,18 +7208,18 @@ snapshots:
 
   leven@3.1.0: {}
 
-  libp2p@3.5.4:
+  libp2p@3.5.6:
     dependencies:
       '@chainsafe/is-ip': 2.1.0
       '@chainsafe/netmask': 2.0.0
       '@libp2p/crypto': 5.2.1
       '@libp2p/interface': 3.4.0
-      '@libp2p/interface-internal': 3.2.4
+      '@libp2p/interface-internal': 3.2.5
       '@libp2p/logger': 6.2.17
       '@libp2p/multistream-select': 7.0.34
-      '@libp2p/peer-collections': 7.0.34
+      '@libp2p/peer-collections': 7.0.35
       '@libp2p/peer-id': 6.0.19
-      '@libp2p/peer-store': 12.0.35
+      '@libp2p/peer-store': 12.0.37
       '@libp2p/utils': 7.4.7
       '@multiformats/dns': 1.0.15
       '@multiformats/multiaddr': 13.0.3
