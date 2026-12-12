@@ -38,7 +38,7 @@
     "@scure/bip39": "2.4.0",
     "expo": "58.1.1",
     "expo-application": "~58.1.2",
-    "expo-camera": "~58.0.14",
+    "expo-camera": "~59.0.0",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.8",
