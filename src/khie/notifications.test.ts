@@ -1,3 +1,4 @@
+import * as Notifications from "expo-notifications";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("expo-notifications", () => ({
@@ -6,9 +7,13 @@ vi.mock("expo-notifications", () => ({
   AndroidNotificationVisibility: { PRIVATE: 2 },
   DEFAULT_ACTION_IDENTIFIER: "default",
   setNotificationHandler: vi.fn(),
+  addNotificationResponseReceivedListener: vi.fn(),
+  getLastNotificationResponse: vi.fn(),
+  clearLastNotificationResponse: vi.fn(),
 }));
 
 import {
+  addKhieNotificationResponseListener,
   KHIE_NOTIFICATION_ACTION_ALLOW,
   KHIE_NOTIFICATION_ACTION_DENY,
   KHIE_NOTIFICATION_ACTION_UNPAIR,
@@ -60,5 +65,26 @@ function response(kind: string, actionIdentifier: string, approvalId?: number) {
         },
       },
     },
-  } as unknown as Parameters<typeof parseKhieNotificationResponse>[0];
+  } as unknown as Notifications.NotificationResponse;
 }
+
+it("preserves a cold-start notification until the wallet has loaded", () => {
+  const getLast = vi.mocked(Notifications.getLastNotificationResponse);
+  const clearLast = vi.mocked(Notifications.clearLastNotificationResponse);
+  const subscribe = vi.mocked(Notifications.addNotificationResponseReceivedListener);
+  const remove = vi.fn();
+  const listener = vi.fn();
+  getLast.mockReturnValue(response("connection", "default"));
+  subscribe.mockReturnValue({ remove });
+
+  expect(addKhieNotificationResponseListener(false, listener)).toBeUndefined();
+  expect(subscribe).not.toHaveBeenCalled();
+  expect(getLast).not.toHaveBeenCalled();
+  expect(clearLast).not.toHaveBeenCalled();
+
+  const unsubscribe = addKhieNotificationResponseListener(true, listener);
+  expect(listener).toHaveBeenCalledExactlyOnceWith({ type: "open" });
+  expect(clearLast).toHaveBeenCalledOnce();
+  unsubscribe?.();
+  expect(remove).toHaveBeenCalledOnce();
+});

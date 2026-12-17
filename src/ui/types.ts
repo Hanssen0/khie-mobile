@@ -2,6 +2,7 @@ export type Screen = "home" | "receive" | "send" | "khie" | "trust" | "settings"
 
 export type Onboarding =
   | "start"
+  | "sphincs"
   | "create"
   | "confirm"
   | "password"

@@ -104,3 +104,13 @@ The Trust/NKey bridge is adapted from the MIT-licensed [`cryptape/trust-android`
 ## Limitations and risk
 
 This is a development MVP, not a production wallet. It has not received a security audit, release hardening or Play Store review. Testnet is the default. Mainnet use and asset risk are the user's responsibility. Real-device acceptance still requires testing both QR directions, relay-only operation and an observed `direct === true` WebRTC connection against the current CCC Connector page.
+
+## Experimental SPHINCS+ account
+
+On first launch or from **Add Wallet**, look for the **Post-quantum wallet (SPHINCS+)** card. Choose **Create SPHINCS+ wallet** or **Restore SPHINCS+ wallet**. Use the same network selector in **Settings** as for other wallets; check the network shown before sending or receiving. If you already have a wallet, Home also offers a dismissible shortcut. It does not migrate or replace existing wallets. Both CKB mainnet and Pudge testnet are supported for in-app transfers. Khie app pairing, arbitrary-message signing and private-key export are not supported for this account. The existing software and Cryptape Trust accounts retain their existing key formats and network options.
+
+New experimental accounts generate a separate, 24-word BIP39 mnemonic. Back it up with the account type; to reproduce the same address, choose **Restore SPHINCS+ wallet** rather than the standard restore entry and select the original network. Khie derives the 48-byte SLH-DSA-SHA2-128s keygen seed via HKDF-SHA-256 (empty salt, UTF-8 info `khie/ckb/slh-dsa-sha2-128s/v1`) from the standard BIP39 seed with no additional passphrase. This is a Khie experimental derivation convention, not a standardized CKB wallet backup format. Do not downgrade to older Khie builds while an experimental profile is present.
+
+The draft uses the pinned `@ckb-ccc/sphincs-lock` canary. Mainnet uses the [official upgradeable Type ID verifier](https://github.com/nervosnetwork/quantum-resistant-lock-script/blob/main/deployment/mainnet/README.md), whose upgrades require 3-of-5 multisig authorization. Pudge uses the `data2` verifier. Mainnet and Pudge have separate addresses and balances; switching the network does not move funds. Select Testnet to see existing Pudge assets. Older experimental `data1` addresses are different from the current Pudge addresses; restoring the same mnemonic does not move those funds.
+
+SPHINCS+ sends explicitly request the RPC's `passthrough` output preflight policy so that custom locks, including SPHINCS+ change, can be used. CCC's fee limit and CKB's consensus checks still apply. Automated tests use synthetic inputs and mock broadcasting; they do not broadcast a mainnet transaction.

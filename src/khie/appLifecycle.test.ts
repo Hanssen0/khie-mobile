@@ -1,9 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ApprovalQueue } from "./approvalQueue";
-import { resumeKhieSessionWhenActive } from "./appLifecycle";
+import { getKhieBackgroundState, resumeKhieSessionWhenActive } from "./appLifecycle";
 
 describe("Khie app lifecycle", () => {
+  it.each(["khie", "scanner", "home"])(
+    "does not start pairing or retain a connected service on %s for unsupported wallets",
+    (screen) => {
+      expect(getKhieBackgroundState(false, false, screen)).toBe("idle");
+      expect(getKhieBackgroundState(false, true, screen)).toBe("idle");
+    },
+  );
+
+  it("waits on the pairing routes and keeps a supported paired wallet connected", () => {
+    expect(getKhieBackgroundState(true, false, "khie")).toBe("waiting");
+    expect(getKhieBackgroundState(true, false, "scanner")).toBe("waiting");
+    expect(getKhieBackgroundState(true, false, "home")).toBe("idle");
+    expect(getKhieBackgroundState(true, true, "home")).toBe("connected");
+  });
+
   it.each(["background", "inactive"] as const)(
     "preserves the session and pending approval while %s",
     (state) => {

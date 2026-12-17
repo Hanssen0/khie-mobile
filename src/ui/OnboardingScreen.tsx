@@ -11,7 +11,7 @@ import { assertValidMnemonic } from "../wallet/derivation";
 import { createMnemonicChallenges, type MnemonicChallenge } from "../wallet/mnemonicChallenge";
 import { MIN_WALLET_PASSWORD_LENGTH } from "../wallet/password";
 import { generateMnemonic, persistFirstMnemonicWallet, persistWallet } from "../wallet/walletService";
-import { type WalletState } from "../wallet/types";
+import { SPHINCS_ALGORITHM, type MnemonicAlgorithm, type WalletState } from "../wallet/types";
 import { BackButton, LinkButton, PrimaryButton, SecondaryButton, WalletTextInput } from "./components";
 import { LanguageMenu } from "./navigation";
 import { styles } from "./styles";
@@ -31,6 +31,9 @@ export function OnboardingScreen({ mode, vault, hasMasterPassword, onUnlockMaste
 }) {
   const { t } = useI18n();
   const theme = useTheme();
+  const [algorithm, setAlgorithm] = useState<MnemonicAlgorithm>("secp256k1");
+  const isSphincs = algorithm === SPHINCS_ALGORITHM;
+  const [walletOptions, setWalletOptions] = useState<"start" | "sphincs">("start");
   const [generatedMnemonic, setGeneratedMnemonic] = useState("");
   const [restoreMnemonic, setRestoreMnemonic] = useState("");
   const [challenges, setChallenges] = useState<MnemonicChallenge[]>([]);
@@ -48,18 +51,27 @@ export function OnboardingScreen({ mode, vault, hasMasterPassword, onUnlockMaste
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       if (mode === "confirm") onMode("create");
       else if (mode === "password") onMode(passwordSource);
+      else if (mode === "sphincs" && onCancel) onCancel();
+      else if (mode === "create" || mode === "restore") onMode(walletOptions);
       else if (mode !== "start") onMode("start");
       else onCancel?.();
       return true;
     });
     return () => subscription.remove();
-  }, [mode, onCancel, onMode, passwordSource]);
+  }, [mode, onCancel, onMode, passwordSource, walletOptions]);
 
-  const beginCreate = async () => {
+  const beginCreate = async (nextAlgorithm: MnemonicAlgorithm = "secp256k1") => {
     setBusy(true);
-    try { setGeneratedMnemonic(await generateMnemonic()); onMode("create"); }
+    setWalletOptions(mode === "sphincs" ? "sphincs" : "start");
+    try { setAlgorithm(nextAlgorithm); setGeneratedMnemonic(await generateMnemonic(nextAlgorithm)); onMode("create"); }
     catch (cause) { onError(cause); }
     finally { setBusy(false); }
+  };
+  const beginRestore = (nextAlgorithm: MnemonicAlgorithm = "secp256k1") => {
+    setAlgorithm(nextAlgorithm);
+    setWalletOptions(mode === "sphincs" ? "sphincs" : "start");
+    setRestoreMnemonic("");
+    onMode("restore");
   };
   const beginPasswordSetup = async (value: string, source: "create" | "restore") => {
     try {
@@ -67,7 +79,7 @@ export function OnboardingScreen({ mode, vault, hasMasterPassword, onUnlockMaste
       if (hasMasterPassword) {
         setBusy(true);
         const credential = await onUnlockMasterPassword();
-        await onComplete(await persistWallet(vault, mnemonic, credential));
+        await onComplete(await persistWallet(vault, mnemonic, credential, algorithm));
         return;
       }
       setPasswordMnemonic(mnemonic);
@@ -81,7 +93,7 @@ export function OnboardingScreen({ mode, vault, hasMasterPassword, onUnlockMaste
   };
   const save = async () => {
     setBusy(true);
-    try { await onComplete(await persistFirstMnemonicWallet(vault, passwordMnemonic, newWalletPassword, enableBiometricUnlock)); }
+    try { await onComplete(await persistFirstMnemonicWallet(vault, passwordMnemonic, newWalletPassword, enableBiometricUnlock, algorithm)); }
     catch (cause) { onError(cause); }
     finally { setBusy(false); }
   };
@@ -97,34 +109,47 @@ export function OnboardingScreen({ mode, vault, hasMasterPassword, onUnlockMaste
     setChallengeError(true);
   };
 
+  const sphincsOptions = (
+    <PaperCard mode="outlined" style={styles.onboardingSafetyNotice}>
+      <PaperCard.Content style={styles.cardContent}>
+        <View style={styles.walletTypeCopy}>
+          <Text accessibilityRole="header" variant="titleMedium">{t("sphincsOnboardingTitle")}</Text>
+          <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>{t("sphincsOnboardingDescription")}</Text>
+        </View>
+        <SecondaryButton label={t("sphincsCreate")} onPress={() => void beginCreate(SPHINCS_ALGORITHM)} disabled={busy} />
+        <SecondaryButton label={t("sphincsRestore")} onPress={() => beginRestore(SPHINCS_ALGORITHM)} disabled={busy} />
+      </PaperCard.Content>
+    </PaperCard>
+  );
+  if (mode === "sphincs") return <ScrollView contentContainerStyle={styles.page}>
+    <BackButton onPress={() => onCancel ? onCancel() : onMode("start")} />
+    {sphincsOptions}
+  </ScrollView>;
   if (mode === "start") {
-    if (!onCancel) return <View style={styles.onboardingStart}><View style={styles.onboardingContent}>
-      <KhieIcon size={64} color={theme.colors.primary} />
-      <Text variant="displaySmall">Khie Wallet</Text>
-      <Text variant="bodyLarge" style={styles.centerText}>{t("tagline")}</Text>
-      <PrimaryButton label={t("createWallet")} onPress={() => void beginCreate()} disabled={busy} />
-      <SecondaryButton label={t("restoreWallet")} onPress={() => onMode("restore")} />
-      <LinkButton label={t("connectTrustWallet")} onPress={() => onMode("trust")} />
-      <PaperCard mode="elevated" style={styles.onboardingSafetyNotice}>
-        <PaperCard.Content style={styles.onboardingSafetyNoticeContent}>
-          <Icon source="shield-alert-outline" size={20} color={theme.colors.primary} />
-          <View style={styles.onboardingSafetyNoticeCopy}>
-            <Text variant="titleSmall" style={{ color: theme.colors.onSurface }}>{t("safetyNoticeTitle")}</Text>
-            <Text variant="bodySmall" style={{ color: theme.colors.onSurface }}>{t("safetyNotice")}</Text>
-          </View>
-        </PaperCard.Content>
-      </PaperCard>
-    </View><LanguageMenu /></View>;
-    return <View style={styles.onboardingStart}>
-      <BackButton onPress={onCancel} />
+    return <ScrollView contentContainerStyle={styles.onboardingStart}>
+      {onCancel ? <BackButton onPress={onCancel} /> : null}
       <View style={styles.onboardingContent}>
         <KhieIcon size={64} color={theme.colors.primary} />
-        <Text variant="displaySmall">{t("addWallet")}</Text>
+        <Text variant="displaySmall">{onCancel ? t("addWallet") : "Khie Wallet"}</Text>
+        {!onCancel ? <Text variant="bodyLarge" style={styles.centerText}>{t("tagline")}</Text> : null}
         <PrimaryButton label={t("createWallet")} onPress={() => void beginCreate()} disabled={busy} />
-        <SecondaryButton label={t("restoreWallet")} onPress={() => onMode("restore")} />
+        <SecondaryButton label={t("restoreWallet")} onPress={() => beginRestore()} disabled={busy} />
         <LinkButton label={t("connectTrustWallet")} onPress={() => onMode("trust")} />
+        {sphincsOptions}
+        {!onCancel ? <>
+          <PaperCard mode="elevated" style={styles.onboardingSafetyNotice}>
+            <PaperCard.Content style={styles.onboardingSafetyNoticeContent}>
+              <Icon source="shield-alert-outline" size={20} color={theme.colors.primary} />
+              <View style={styles.onboardingSafetyNoticeCopy}>
+                <Text variant="titleSmall">{t("safetyNoticeTitle")}</Text>
+                <Text variant="bodySmall">{t("safetyNotice")}</Text>
+              </View>
+            </PaperCard.Content>
+          </PaperCard>
+          <LanguageMenu />
+        </> : null}
       </View>
-    </View>;
+    </ScrollView>;
   }
   if (mode === "trust") return <ScrollView contentContainerStyle={styles.page}>
     <BackButton onPress={() => onMode("start")} />
@@ -141,8 +166,9 @@ export function OnboardingScreen({ mode, vault, hasMasterPassword, onUnlockMaste
     <TrustWalletPicker onConnect={onConnectTrust} />
   </ScrollView>;
   if (mode === "restore") return <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-    <BackButton onPress={() => onMode("start")} />
-    <Text variant="headlineMedium">{t("restoreWallet")}</Text>
+    <BackButton onPress={() => onMode(walletOptions)} />
+    <Text variant="headlineMedium">{t(isSphincs ? "sphincsRestore" : "restoreWallet")}</Text>
+    {isSphincs ? <Text variant="bodyMedium">{t("sphincsRestoreHint")}</Text> : null}
     <Text variant="bodyMedium">{t("enterMnemonic")}</Text>
     <WalletTextInput style={styles.mnemonicInput} multiline label={t("mnemonic")} autoCapitalize="none" autoCorrect={false} placeholder="word1 word2 …" value={restoreMnemonic} onChangeText={setRestoreMnemonic} />
     <PrimaryButton label={busy ? t("saving") : t("restore")} onPress={() => void beginPasswordSetup(restoreMnemonic, "restore")} disabled={busy} />
@@ -150,8 +176,9 @@ export function OnboardingScreen({ mode, vault, hasMasterPassword, onUnlockMaste
   if (mode === "create") {
     const words = generatedMnemonic.split(" ");
     return <ScrollView contentContainerStyle={styles.page}>
-      <BackButton onPress={() => onMode("start")} />
+      <BackButton onPress={() => onMode(walletOptions)} />
       <Text variant="headlineMedium">{t("backupMnemonic")}</Text>
+      {isSphincs ? <Text variant="bodyMedium">{t("sphincsRecoveryHint")}</Text> : null}
       <HelperText type="error" visible>{t("backupWarning")}</HelperText>
       <View style={styles.words}>{words.map((word, index) => <Chip key={`${word}-${index}`} compact mode="flat">{index + 1}. {word}</Chip>)}</View>
       <PrimaryButton label={t("continueToVerification")} onPress={beginConfirmation} />

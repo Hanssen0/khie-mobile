@@ -1,4 +1,3 @@
-import { SignerCkbPublicKey } from "@ckb-ccc/core";
 import { useIsFocused } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, View } from "react-native";
@@ -8,8 +7,8 @@ import { KeyboardAvoidingView, KeyboardAwareScrollView, KeyboardController } fro
 import { useI18n } from "../i18n";
 import { type NetworkRpcUrls, clientForNetwork, isRpcUrl, DEFAULT_NETWORK_RPC_URLS } from "../wallet/network";
 import { MIN_WALLET_PASSWORD_LENGTH } from "../wallet/password";
-import type { Network, WalletProfile } from "../wallet/types";
-import { type LocalMnemonicSigningBackend } from "../wallet/localMnemonicBackend";
+import { isExperimentalSphincs, type Network, type WalletProfile } from "../wallet/types";
+import { LocalMnemonicSigningBackend } from "../wallet/localMnemonicBackend";
 import { type ThemePreference } from "../storage/themeSettings";
 import { type UpdateSettings } from "../storage/updateSettings";
 import { type ReleaseAsset, GITHUB_REPOSITORY_URL } from "../update/githubRelease";
@@ -26,6 +25,7 @@ export function SettingsScreen({ backend, network, profile, wallets, rpcUrls, th
 }) {
   const { t } = useI18n();
   const { developerMode, setDeveloperMode } = useDeveloperMode();
+  const sphincs = isExperimentalSphincs(profile);
   const appDialog = useAppDialog();
   const isFocused = useIsFocused();
   const revealController = useRef<AbortController | undefined>(undefined);
@@ -35,7 +35,8 @@ export function SettingsScreen({ backend, network, profile, wallets, rpcUrls, th
   const [savingRpcUrls, setSavingRpcUrls] = useState(false);
   const [updatingBiometrics, setUpdatingBiometrics] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
-  const [walletAddresses, setWalletAddresses] = useState<Record<string, string>>({});
+  const [addressPreview, setAddressPreview] = useState<{ network: Network; wallets: Record<string, string> }>();
+  const walletAddresses = addressPreview?.network === network ? addressPreview.wallets : undefined;
   const invalidateSecret = useCallback(() => {
     const error = new Error("Secret reveal was cancelled");
     error.name = "AbortError";
@@ -71,10 +72,20 @@ export function SettingsScreen({ backend, network, profile, wallets, rpcUrls, th
   }, [developerMode, invalidateSecret, secret?.kind]);
   useEffect(() => setRpcDraft(rpcUrls), [rpcUrls]);
   useEffect(() => {
-    let active = true; setWalletAddresses({}); const client = clientForNetwork(network, rpcUrls[network]);
-    for (const wallet of wallets) if (wallet.kind === "mnemonic") void new SignerCkbPublicKey(client, wallet.publicKey).getRecommendedAddress().then((address) => {
-      if (active) setWalletAddresses((current) => ({ ...current, [wallet.id]: address }));
-    }).catch(() => { if (active) setWalletAddresses((current) => ({ ...current, [wallet.id]: t("addressReadFailed") })); });
+    let active = true;
+    setAddressPreview(undefined);
+    const client = clientForNetwork(network, rpcUrls[network]);
+    const saveAddress = (id: string, address: string) => {
+      if (active) setAddressPreview((current) => ({
+        network,
+        wallets: { ...(current?.network === network ? current.wallets : {}), [id]: address },
+      }));
+    };
+    for (const wallet of wallets) if (wallet.kind === "mnemonic") void new LocalMnemonicSigningBackend(wallet, () => Promise.reject(new Error("No key access from Settings address list")))
+      .getReadOnlySigner(client)
+      .getRecommendedAddress()
+      .then((address) => saveAddress(wallet.id, address))
+      .catch(() => saveAddress(wallet.id, t("addressReadFailed")));
     return () => { active = false; };
   }, [network, rpcUrls, t, wallets]);
   const testnetRpcValid = isRpcUrl(rpcDraft.testnet); const mainnetRpcValid = isRpcUrl(rpcDraft.mainnet);
@@ -137,7 +148,7 @@ export function SettingsScreen({ backend, network, profile, wallets, rpcUrls, th
       <Text variant="headlineMedium">{t("settingsAndExport")}</Text>
       <PaperCard mode="elevated"><PaperCard.Title title={t("network")} leftStyle={styles.cardTitleLeft} left={(props) => <Icon {...props} source="web" />} /><PaperCard.Content><NetworkSwitch value={network} onChange={onChangeNetwork} /></PaperCard.Content></PaperCard>
       <PaperCard mode="elevated"><PaperCard.Title title={t("wallets")} leftStyle={styles.cardTitleLeft} left={(props) => <Icon {...props} source="wallet" />} />
-        <PaperCard.Content style={styles.walletListContent}>{wallets.map((wallet) => { const selected = wallet.id === profile.id; const walletDetail = wallet.kind === "cryptape-trust" ? wallet.deviceId : walletAddresses[wallet.id] ?? t("addressGenerating"); return <List.Item key={wallet.id} style={styles.walletListItem} title={walletLabel(wallets, wallet.id, t)} description={selected ? `${t("current")} · ${walletDetail}` : walletDetail} descriptionEllipsizeMode="middle" descriptionNumberOfLines={1} left={(props) => <List.Icon {...props} icon={selected ? "wallet" : "wallet-outline"} />} right={(props) => <IconButton icon="delete-outline" accessibilityLabel={t("delete")} style={[props.style, styles.walletDeleteButton]} onPress={() => confirmRemove(wallet)} />} onPress={() => { if (!selected) void onSelectWallet(wallet.id).catch((cause: unknown) => appDialog.show(t("unableToSwitchWallet"), errorMessage(cause, t))); }} />; })}</PaperCard.Content>
+        <PaperCard.Content style={styles.walletListContent}>{wallets.map((wallet) => { const selected = wallet.id === profile.id; const walletDetail = wallet.kind === "cryptape-trust" ? wallet.deviceId : walletAddresses?.[wallet.id] ?? t("addressGenerating"); return <List.Item key={wallet.id} style={styles.walletListItem} title={walletLabel(wallets, wallet.id, t)} description={selected ? `${t("current")} · ${walletDetail}` : walletDetail} descriptionEllipsizeMode="middle" descriptionNumberOfLines={1} left={(props) => <List.Icon {...props} icon={selected ? "wallet" : "wallet-outline"} />} right={(props) => <IconButton icon="delete-outline" accessibilityLabel={t("delete")} style={[props.style, styles.walletDeleteButton]} onPress={() => confirmRemove(wallet)} />} onPress={() => { if (!selected) void onSelectWallet(wallet.id).catch((cause: unknown) => appDialog.show(t("unableToSwitchWallet"), errorMessage(cause, t))); }} />; })}</PaperCard.Content>
         <PaperCard.Actions style={styles.cardActions}>{profile.kind === "cryptape-trust" ? <PaperButton mode="contained-tonal" icon="tune-variant" onPress={onManageTrustDevice}>{t("manageTrustDevice")}</PaperButton> : null}<PaperButton mode="contained" icon="plus" onPress={onAddWallet}>{t("addWallet")}</PaperButton></PaperCard.Actions>
       </PaperCard>
       {masterPasswordSet ? <PaperCard mode="elevated"><PaperCard.Title title={t("security")} leftStyle={styles.cardTitleLeft} left={(props) => <Icon {...props} source="shield-lock" />} /><PaperCard.Content><List.Item accessibilityRole="switch" accessibilityState={{ checked: biometricUnlock, disabled: updatingBiometrics || !biometricAvailable }} title={t("biometricUnlock")} description={({ color, fontSize }) => <Text style={{ color, fontSize }}>{biometricAvailable ? t("biometricUnlockDescription") : t("biometricUnlockUnavailable")}</Text>} left={(props) => <List.Icon {...props} icon="fingerprint" style={[props.style, styles.listItemCenteredAccessory]} />} right={(props) => <View pointerEvents="none" style={[props.style, styles.listItemCenteredAccessory]}><Switch disabled={updatingBiometrics || !biometricAvailable} value={biometricUnlock} /></View>} onPress={toggleBiometricUnlock} /></PaperCard.Content><PaperCard.Actions style={styles.cardActions}><PaperButton mode="contained" icon="key-change" onPress={() => setChangePasswordOpen(true)}>{t("changeMasterPassword")}</PaperButton></PaperCard.Actions></PaperCard> : null}
@@ -148,7 +159,7 @@ export function SettingsScreen({ backend, network, profile, wallets, rpcUrls, th
         <WalletTextInput label={t("testnetRpcUrl")} autoCapitalize="none" autoCorrect={false} keyboardType="url" value={rpcDraft.testnet} error={!testnetRpcValid} onChangeText={(testnet) => setRpcDraft((current) => ({ ...current, testnet }))} /><HelperText type="error" visible={!testnetRpcValid}>{t("invalidRpcUrl")}</HelperText>
         <WalletTextInput label={t("mainnetRpcUrl")} autoCapitalize="none" autoCorrect={false} keyboardType="url" value={rpcDraft.mainnet} error={!mainnetRpcValid} onChangeText={(mainnet) => setRpcDraft((current) => ({ ...current, mainnet }))} /><HelperText type="error" visible={!mainnetRpcValid}>{t("invalidRpcUrl")}</HelperText>
       </PaperCard.Content><PaperCard.Actions style={styles.cardActions}><PaperButton mode="text" disabled={savingRpcUrls} onPress={() => void applyRpcUrls({ ...DEFAULT_NETWORK_RPC_URLS })}>{t("restoreDefaults")}</PaperButton><PaperButton mode="contained" loading={savingRpcUrls} disabled={savingRpcUrls || !rpcUrlsChanged || !testnetRpcValid || !mainnetRpcValid} onPress={() => void applyRpcUrls(rpcDraft)}>{t("save")}</PaperButton></PaperCard.Actions></PaperCard> : null}
-      {profile.kind === "mnemonic" && backend ? <PaperCard mode="elevated"><PaperCard.Title title={developerMode ? t("accountInformation") : t("mnemonic")} leftStyle={styles.cardTitleLeft} left={(props) => <Icon {...props} source="account-key" />} /><PaperCard.Content style={styles.cardContent}>{developerMode ? <><View style={styles.metadataBlock}><Text variant="labelMedium">{t("derivationPath")}</Text><Text variant="bodyMedium" selectable style={styles.mono}>{profile.derivationPath}</Text></View><Divider /><View style={styles.metadataBlock}><Text variant="labelMedium">{t("publicKey")}</Text><Text variant="bodySmall" selectable style={styles.mono}>{profile.publicKey}</Text></View></> : <Text variant="bodyMedium">{t("backupWarning")}</Text>}</PaperCard.Content><PaperCard.Actions style={styles.cardActions}>{developerMode ? <PaperButton mode="text" icon="eye-lock" onPress={() => void reveal("privateKey")}>{t("viewPrivateKey")}</PaperButton> : null}<PaperButton mode="contained" icon="eye-lock" onPress={() => void reveal("mnemonic")}>{t("viewMnemonic")}</PaperButton></PaperCard.Actions></PaperCard> : null}
+      {profile.kind === "mnemonic" && backend ? <PaperCard mode="elevated"><PaperCard.Title title={developerMode ? t("accountInformation") : t("mnemonic")} leftStyle={styles.cardTitleLeft} left={(props) => <Icon {...props} source="account-key" />} /><PaperCard.Content style={styles.cardContent}>{developerMode ? <><View style={styles.metadataBlock}><Text variant="labelMedium">{t("derivationPath")}</Text><Text variant="bodyMedium" selectable style={styles.mono}>{profile.derivationPath}</Text></View><Divider /><View style={styles.metadataBlock}><Text variant="labelMedium">{t("publicKey")}</Text><Text variant="bodySmall" selectable style={styles.mono}>{profile.publicKey}</Text></View></> : <Text variant="bodyMedium">{t("backupWarning")}</Text>}</PaperCard.Content><PaperCard.Actions style={styles.cardActions}>{developerMode && !sphincs ? <PaperButton mode="text" icon="eye-lock" onPress={() => void reveal("privateKey")}>{t("viewPrivateKey")}</PaperButton> : null}<PaperButton mode="contained" icon="eye-lock" onPress={() => void reveal("mnemonic")}>{t("viewMnemonic")}</PaperButton></PaperCard.Actions></PaperCard> : null}
       {profile.kind === "mnemonic" && secret && (developerMode || secret.kind !== "privateKey") ? <PaperCard mode="contained"><PaperCard.Title title={secret.label} leftStyle={styles.cardTitleLeft} left={(props) => <Icon {...props} source="shield-key" />} /><PaperCard.Content><Text variant="bodyMedium" selectable style={styles.mono}>{secret.value}</Text></PaperCard.Content><PaperCard.Actions style={styles.cardActions}><PaperButton mode="text" icon="eye-off" onPress={invalidateSecret}>{t("hide")}</PaperButton></PaperCard.Actions></PaperCard> : null}
       {profile.kind === "mnemonic" ? <HelperText type="error" visible>{t("exportWarning")}</HelperText> : null}
       <PaperCard mode="elevated"><PaperCard.Title title={t("appInformation")} leftStyle={styles.cardTitleLeft} left={(props) => <Icon {...props} source="information-outline" />} /><PaperCard.Content style={styles.cardContent}>

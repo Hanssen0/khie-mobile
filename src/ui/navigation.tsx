@@ -6,7 +6,7 @@ import type { EdgeInsets } from "react-native-safe-area-context";
 import { khieFilledIconSource, khieIconSource } from "../components/KhieIcon";
 import { languageLabel, languageOptions, useI18n, type Translate } from "../i18n";
 import { normalizeTrustPublicKey } from "../wallet/trustSignature";
-import type { Network, WalletProfile } from "../wallet/types";
+import { isExperimentalSphincs, type Network, type WalletProfile } from "../wallet/types";
 import { styles } from "./styles";
 import type { Screen } from "./types";
 
@@ -70,6 +70,7 @@ export function LanguageMenu() {
 export function walletLabel(wallets: WalletProfile[], walletId: string, t: Translate): string {
   const wallet = wallets.find((item) => item.id === walletId);
   if (wallet?.kind === "cryptape-trust") return `Cryptape Trust · ${wallet.deviceId.slice(-5)}`;
+  if (isExperimentalSphincs(wallet)) return `${t("sphincsWallet")} · ${walletId.slice(-6)}`;
   const index = wallets.findIndex((item) => item.id === walletId);
   return t("walletNumber", { number: Math.max(0, index) + 1 });
 }
