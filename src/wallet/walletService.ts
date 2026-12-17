@@ -4,9 +4,9 @@ import { assertValidMnemonic, deriveAccount, mnemonicFromEntropy } from "./deriv
 import { assertWalletPassword } from "./password";
 import { SPHINCS_ALGORITHM, type MnemonicAlgorithm, type WalletState } from "./types";
 
-export async function generateMnemonic(
+export function generateMnemonic(
   algorithm: MnemonicAlgorithm = "secp256k1",
-): Promise<string> {
+): string {
   const entropy = secureRandomBytes(algorithm === SPHINCS_ALGORITHM ? 32 : 16);
   try {
     return mnemonicFromEntropy(entropy);
