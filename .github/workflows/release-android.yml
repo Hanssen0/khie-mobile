@@ -91,6 +91,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Install the Android NDK
+        run: bash scripts/install-android-ndk.sh
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
