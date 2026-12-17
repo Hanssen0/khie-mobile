@@ -1,6 +1,6 @@
 name: Test APK
 
-# Standalone arm64 APK for device testing, signed with a throwaway key.
+# Standalone APKs for arm64 phones and x86_64 emulators, signed with throwaway keys.
 # It cannot update an installed release build: uninstall that first.
 on:
   push:
@@ -30,7 +30,17 @@ concurrency:
 
 jobs:
   build:
-    name: Build test APK
+    name: ${{ matrix.job }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+            job: Build test APK
+            artifact: khie-test-apk
+          - abi: x86_64
+            job: Build test APK (x86_64)
+            artifact: khie-test-apk-x86_64
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -72,13 +82,29 @@ jobs:
             -alias khie-mobile-release -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Khie test build"
           printf 'KHIE_RELEASE_STORE_FILE=%s\nKHIE_RELEASE_PASSWORD=%s\n' "$key_file" "$password" >> "$GITHUB_ENV"
 
-      - name: Build arm64 APK
+      - name: Build and verify APK
         working-directory: android
-        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+        shell: bash
+        env:
+          TEST_APK_ABI: ${{ matrix.abi }}
+        run: |
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures="$TEST_APK_ABI" --no-daemon
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          if (( ${#apks[@]} != 1 )); then
+            echo "::error::Expected one APK for $TEST_APK_ABI, got ${#apks[@]}"
+            exit 1
+          fi
+          packaged_abis="$(unzip -Z1 "${apks[0]}" | awk -F/ '$1 == "lib" && $3 ~ /[.]so$/ {print $2}' | sort -u)"
+          if [[ "$packaged_abis" != "$TEST_APK_ABI" ]]; then
+            echo "::error::Expected APK ABI $TEST_APK_ABI, got $packaged_abis"
+            exit 1
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: khie-test-apk
+          name: ${{ matrix.artifact }}
           path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
           retention-days: 7
