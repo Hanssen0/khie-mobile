@@ -2,7 +2,7 @@ import { type Signer, type SignerJsonRpcConfirmation } from "@ckb-ccc/core";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Clipboard from "expo-clipboard";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, LayoutChangeEvent, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { BackHandler, LayoutChangeEvent, Linking, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { ActivityIndicator, Button as PaperButton, Card as PaperCard, Dialog, Divider, Icon, Portal, Text, TextInput as PaperTextInput, useTheme } from "react-native-paper";
 import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 
@@ -18,22 +18,6 @@ import { useDeveloperMode } from "./developerMode";
 import { styles } from "./styles";
 
 const APPROVAL_ACTION_DELAY_MS = 1_000;
-
-export function PairingUnavailableScreen({ onWalletSettings }: { onWalletSettings: () => void }) {
-  const { t } = useI18n();
-  return <ScrollView contentContainerStyle={styles.page}>
-    <Text accessibilityRole="header" variant="headlineMedium">Khie</Text>
-    <PaperCard mode="outlined">
-      <PaperCard.Content style={styles.cardContent}>
-        <Text accessibilityRole="header" variant="titleMedium">{t("sphincsPairingUnavailable")}</Text>
-        <Text variant="bodyMedium">{t("sphincsPairingUnsupported")}</Text>
-      </PaperCard.Content>
-      <PaperCard.Actions style={styles.walletNoticeActions}>
-        <PaperButton mode="contained-tonal" onPress={onWalletSettings}>{t("sphincsWalletSettings")}</PaperButton>
-      </PaperCard.Actions>
-    </PaperCard>
-  </ScrollView>;
-}
 
 export function KhieScreen({ state, pairing, approval, queuedApprovalCount, network, signer, onScan, onPair, onCancelPairing, onConnectRelay, onUnpair, onRespond }: { state: KhieProviderSessionState; pairing: boolean; approval?: ApprovalItem; queuedApprovalCount: number; network: Network; signer?: Signer; onScan: () => void; onPair: (endpoint: string) => Promise<boolean>; onCancelPairing: () => void; onConnectRelay: (address: string) => Promise<boolean>; onUnpair: () => Promise<void>; onRespond: (approved: boolean) => void }) {
   const { t } = useI18n(); const theme = useTheme(); const { developerMode } = useDeveloperMode(); const { width } = useWindowDimensions(); const scrollRef = useRef<KeyboardAwareScrollViewRef>(null); const [endpoint, setEndpoint] = useState(""); const [endpointCopied, setEndpointCopied] = useState(false); const endpointCopyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); const approvalScrolledId = useRef<number | undefined>(undefined); const approvalOffsetY = useRef(0); const khieContentOffsetY = useRef(0); const [relayAddress, setRelayAddress] = useState(state.relayAddress); const [advancedSettingsOpen, setAdvancedSettingsOpen] = useState(false); const qrSize = Math.max(180, Math.min(420, width - 64));

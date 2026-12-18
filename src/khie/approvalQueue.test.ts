@@ -1,4 +1,4 @@
-import type { SignerJsonRpcConfirmation } from "@ckb-ccc/core";
+import { Transaction, type SignerJsonRpcConfirmation } from "@ckb-ccc/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApprovalQueue } from "./approvalQueue";
@@ -28,6 +28,32 @@ describe("ApprovalQueue", () => {
     expect(queue.current?.request).toEqual(request("ckb-mainnet"));
     queue.respond(queue.current!.id, false);
     await expect(second).resolves.toBe(false);
+  });
+
+  it("preserves caller-provided input details on the independent approval snapshot", async () => {
+    const queue = new ApprovalQueue();
+    const lock = { codeHash: "0x" + "44".repeat(32), hashType: "data" as const, args: "0x55" };
+    const transaction = Transaction.from({
+      inputs: [{
+        previousOutput: { txHash: "0x" + "11".repeat(32), index: 0n },
+        cellOutput: { capacity: 100_00000000n, lock },
+        outputData: "0x66",
+      }],
+    });
+
+    const decision = queue.enqueue({ method: "sign_transaction", transaction });
+    const approval = queue.current!;
+    if (approval.request.method !== "sign_transaction") throw new Error("Missing transaction approval");
+    const display = approval.request.transaction.inputs[0]!;
+    const canonical = transaction.inputs[0]!;
+    expect(display.previousOutput).not.toBe(canonical.previousOutput);
+    expect(display.cellOutput).toEqual(canonical.cellOutput);
+    expect(display.cellOutput).not.toBe(canonical.cellOutput);
+    expect(display.cellOutput?.lock).not.toBe(canonical.cellOutput?.lock);
+    expect(display.outputData).toBe("0x66");
+
+    queue.respond(approval.id, false);
+    await expect(decision).resolves.toBe(false);
   });
 
   it("reports requests waiting behind the active request", async () => {

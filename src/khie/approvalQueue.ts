@@ -54,7 +54,11 @@ export class ApprovalQueue {
       const item: PendingItem = {
         context,
         id: this.nextId++,
-        request,
+        // Fee and input previews can hydrate the transaction in place. Keep
+        // those changes off the canonical request the RPC provider will sign.
+        request: request.method === "sign_transaction"
+          ? { ...request, transaction: request.transaction.clone() }
+          : request,
         resolve,
         reject,
         settled: false,

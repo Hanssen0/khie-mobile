@@ -15,7 +15,7 @@ import { useTheme } from "react-native-paper";
 
 import { LoadingScreen, Notice } from "./components";
 import { HomeScreen, ReceiveScreen, SendScreen } from "./AccountScreens";
-import { KhieScreen, PairingUnavailableScreen, ScannerScreen } from "./KhieScreen";
+import { KhieScreen, ScannerScreen } from "./KhieScreen";
 import { BottomBar } from "./navigation";
 import { OnboardingScreen } from "./OnboardingScreen";
 import { SettingsScreen } from "./SettingsScreen";
@@ -149,13 +149,13 @@ export function WalletRouter({
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="tabs">{() => <Tabs.Navigator initialRouteName={initialTabRoute} tabBar={tabBar} screenOptions={{ headerShown: false }}>
           <Tabs.Screen name="home">{({ navigation }) => <HomeScreen key={`${profile.id}:${network}`} signer={signer} network={network} profile={profile} wallets={wallets} sphincsNotice={shouldShowSphincsNotice(wallets, sphincsNoticeDismissed) ? { onSetUp: onAddSphincsWallet, onDismiss: dismissSphincsNotice } : undefined} onSelectWallet={(id) => void onSelectWallet(id).catch(onboarding.onError)} onNavigate={(next) => next === "receive" || next === "send" || next === "trust" ? navigation.getParent()?.navigate(next) : navigation.navigate(next as TabRoute)} />}</Tabs.Screen>
-          <Tabs.Screen name="khie">{({ navigation }) => sphincs ? <PairingUnavailableScreen onWalletSettings={() => navigation.navigate("settings")} /> : <KhieScreen state={sessionState} pairing={pairing} approval={approval} queuedApprovalCount={queuedApprovalCount} network={network} signer={signer} onScan={() => navigation.getParent()?.navigate("scanner")} onPair={onPairKhie} onCancelPairing={onCancelKhiePairing} onConnectRelay={onConnectRelay} onUnpair={onUnpairKhie} onRespond={onRespondToApproval} />}</Tabs.Screen>
+          <Tabs.Screen name="khie">{({ navigation }) => <KhieScreen state={sessionState} pairing={pairing} approval={approval} queuedApprovalCount={queuedApprovalCount} network={network} signer={signer} onScan={() => navigation.getParent()?.navigate("scanner")} onPair={onPairKhie} onCancelPairing={onCancelKhiePairing} onConnectRelay={onConnectRelay} onUnpair={onUnpairKhie} onRespond={onRespondToApproval} />}</Tabs.Screen>
           <Tabs.Screen name="settings">{({ navigation }) => <SettingsScreen key={profile.id} backend={localBackend} network={network} profile={profile} wallets={wallets} rpcUrls={rpcUrls} themePreference={themePreference} updateSettings={updateSettings} checkingForUpdates={checkingForUpdates} currentVersion={currentVersion} buildCommit={buildCommit} appArchitecture={appArchitecture} updateAvailable={updateAvailable} updateAsset={updateAsset} biometricAvailable={biometricAvailable} biometricUnlock={biometricUnlock} masterPasswordSet={masterPasswordSet} onChangeNetwork={onChangeNetwork} onChangeBiometricUnlock={onChangeBiometricUnlock} onChangeMasterPassword={onChangeMasterPassword} onSelectWallet={onSelectWallet} onAddWallet={onAddWallet} onManageTrustDevice={() => navigation.getParent()?.navigate("trust")} onRemoveWallet={onRemoveWallet} onSaveRpcUrls={onSaveRpcUrls} onChangeThemePreference={onChangeThemePreference} onChangeAutomaticUpdateChecks={onChangeAutomaticUpdateChecks} onCheckForUpdates={onCheckForUpdates} onDownloadUpdate={onDownloadUpdate} />}</Tabs.Screen>
         </Tabs.Navigator>}</Stack.Screen>
         <Stack.Screen name="trust">{({ navigation }) => trust ? <TrustDeviceScreen device={trust} onBack={() => navigation.goBack()} onRefresh={onRefreshTrust} onGenerate={onGenerateTrustKey} onImport={onImportTrustKey} onReset={onResetTrustKey} /> : null}</Stack.Screen>
         <Stack.Screen name="receive">{({ navigation }) => <ReceiveScreen signer={signer} network={network} isSphincs={sphincs} onBack={() => navigation.goBack()} />}</Stack.Screen>
         <Stack.Screen name="send">{({ navigation }) => <SendScreen key={`${profile.id}:${network}`} signer={signer} network={network} isSphincs={sphincs} onBack={() => navigation.goBack()} onScanAddress={() => navigation.navigate("sendScanner")} scannedAddress={scannedRecipient} onScannedAddressConsumed={() => setScannedRecipient(undefined)} />}</Stack.Screen>
-        <Stack.Screen name="scanner">{({ navigation }) => sphincs ? null : <ScannerScreen onCancel={() => navigation.goBack()} onScanned={(value) => { navigation.goBack(); void onPairKhie(value); }} />}</Stack.Screen>
+        <Stack.Screen name="scanner">{({ navigation }) => <ScannerScreen onCancel={() => navigation.goBack()} onScanned={(value) => { navigation.goBack(); void onPairKhie(value); }} />}</Stack.Screen>
         <Stack.Screen name="sendScanner">{({ navigation }) => <ScannerScreen titleKey="scanWalletAddress" onCancel={() => navigation.goBack()} onScanned={(value) => { setScannedRecipient(value); navigation.goBack(); }} />}</Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>

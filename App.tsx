@@ -49,6 +49,8 @@ import {
 import { ApprovalQueue, type ApprovalItem } from "./src/khie/approvalQueue";
 import { getKhieBackgroundState, resumeKhieSessionWhenActive } from "./src/khie/appLifecycle";
 import { connectorEndpointFromDeepLink } from "./src/khie/connectDeepLink";
+import { isKhieSigningRequestSupported } from "./src/khie/requestCapabilities";
+import { visibleWalletNotice, type WalletNotice } from "./src/khie/walletNotice";
 import {
   finishKhieHeadlessTask,
   setKhieKeepAliveHandler,
@@ -112,7 +114,7 @@ import {
   prepareTrustKeyImport,
 } from "./src/wallet/trustSignature";
 import { assertWalletPassword } from "./src/wallet/password";
-import { SPHINCS_ALGORITHM, isExperimentalSphincs, type Network, type WalletState } from "./src/wallet/types";
+import { type Network, type SigningBackend, type WalletState } from "./src/wallet/types";
 import { walletDarkTheme, walletLightTheme } from "./src/theme";
 import {
   fetchLatestRelease,
@@ -309,7 +311,7 @@ function WalletApp({
   const pairingInProgressRef = useRef(false);
   const [pendingKhieEndpoint, setPendingKhieEndpoint] = useState<string>();
   const [sessionState, setSessionState] = useState(INACTIVE_KHIE_SESSION);
-  const [notice, setNotice] = useState<string>();
+  const [notice, setNotice] = useState<WalletNotice<SigningBackend>>();
   const [trustDevice, setTrustDevice] = useState<ConnectedTrustDevice>();
   // Bluetooth status changes must not recreate the backend and expire the provider session.
   const trustDeviceRef = useRef(trustDevice);
@@ -600,8 +602,7 @@ function WalletApp({
   const profile =
     walletState.wallets.find((wallet) => wallet.id === walletState.selectedWalletId) ??
     walletState.wallets[0];
-  const sphincs = isExperimentalSphincs(profile);
-  const pairingSupported = !!profile && !sphincs;
+  const pairingSupported = !!profile;
   const khieBackground = getKhieBackgroundState(pairingSupported, sessionState.paired, screen);
 
   useEffect(() => {
@@ -1131,24 +1132,24 @@ function WalletApp({
       invalidateProviderSession();
       networkRef.current = next;
       setNetwork(next);
-      if (backend && !sphincs) {
+      if (backend) {
         signerRef.current = new KhieSignerAdapter(clients.current[next], backend);
       }
     },
-    [backend, invalidateProviderSession, sphincs],
+    [backend, invalidateProviderSession],
   );
 
   useEffect(() => {
     invalidateProviderSession();
-    if (!backend || sphincs) {
+    if (!backend) {
       signerRef.current = undefined;
       return;
     }
     signerRef.current = new KhieSignerAdapter(clients.current[networkRef.current], backend);
-  }, [backend, invalidateProviderSession, sphincs]);
+  }, [backend, invalidateProviderSession]);
 
   useEffect(() => {
-    if (!backendRef.current || sphincs) {
+    if (!backendRef.current) {
       previousPaired.current = false;
       setSessionState(INACTIVE_KHIE_SESSION);
       return;
@@ -1156,7 +1157,7 @@ function WalletApp({
     let closed = false;
     const openProviderSession = () => {
       const currentBackend = backendRef.current;
-      if (!currentBackend || currentBackend.account.algorithm === SPHINCS_ALGORITHM) {
+      if (!currentBackend) {
         return undefined;
       }
       let approved:
@@ -1213,11 +1214,22 @@ function WalletApp({
         }),
         confirmRequest: async (request, options) => {
           const currentBackend = backendRef.current;
-          if (!currentBackend || currentBackend.account.algorithm === SPHINCS_ALGORITHM) {
+          if (!currentBackend) {
             throw new LocalizedError(
               "walletUnavailable",
               "Wallet is unavailable",
             );
+          }
+          if (!isKhieSigningRequestSupported(request, currentBackend.capabilities)) {
+            if (!closed && sessionRef.current === session && session.snapshot.paired) {
+              setNotice({
+                message: tRef.current("khieOffchainSigningUnsupported"),
+                wallet: currentBackend,
+              });
+            }
+            // Let CCC return its ordinary rejection to the dApp. The reason
+            // is shown only in Khie, without queuing an approval or unlock.
+            return false;
           }
           const signal = options?.signal ?? new AbortController().signal;
           const currentNetwork = networkRef.current;
@@ -1300,7 +1312,7 @@ function WalletApp({
       void dismissKhieRequestNotification().catch(() => undefined);
       void Promise.all([session.close(), providerSessionOwner?.dispose()]);
     };
-  }, [approvalQueue, backend?.account.publicKey, invalidateProviderSession, profile?.kind, sphincs]);
+  }, [approvalQueue, backend?.account.publicKey, invalidateProviderSession, profile?.id, profile?.kind]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
@@ -1336,20 +1348,19 @@ function WalletApp({
       setRpcUrls(saved);
       approvalQueue.cancelAll("Network RPC URL changed");
       invalidateProviderSession();
-      if (backend && !sphincs) {
+      if (backend) {
         signerRef.current = new KhieSignerAdapter(
           clients.current[networkRef.current],
           backend,
         );
       }
     },
-    [approvalQueue, backend, invalidateProviderSession, networkSettings, sphincs],
+    [approvalQueue, backend, invalidateProviderSession, networkSettings],
   );
 
   const pairKhieEndpoint = useCallback(async (endpoint: string) => {
     const session = sessionRef.current;
-    if (sphincs || backendRef.current?.account.algorithm === SPHINCS_ALGORITHM ||
-        !session || !endpoint.trim() || pairingInProgressRef.current) {
+    if (!backendRef.current || !session || !endpoint.trim() || pairingInProgressRef.current) {
       return false;
     }
     pairingInProgressRef.current = true;
@@ -1360,11 +1371,11 @@ function WalletApp({
       pairingInProgressRef.current = false;
       setPairing(false);
     }
-  }, [sphincs]);
+  }, []);
 
   useEffect(() => {
     if (!pendingKhieEndpoint || loading) return;
-    if (sphincs || !backend || addingWallet) {
+    if (!backend || addingWallet) {
       setPendingKhieEndpoint(undefined);
       return;
     }
@@ -1377,7 +1388,7 @@ function WalletApp({
     if (!sessionState.paired && !pairingInProgressRef.current) {
       void pairKhieEndpoint(pendingKhieEndpoint);
     }
-  }, [addingWallet, backend, loading, pairKhieEndpoint, pendingKhieEndpoint, screen, sessionState, sphincs]);
+  }, [addingWallet, backend, loading, pairKhieEndpoint, pendingKhieEndpoint, screen, sessionState]);
 
   const cancelKhiePairing = useCallback(() => {
     sessionRef.current?.cancelPairing();
@@ -1928,7 +1939,7 @@ function WalletApp({
       biometricAvailable={vault.canUseBiometrics()}
       biometricUnlock={walletState.biometricUnlock}
       masterPasswordSet={walletState.masterPasswordSet}
-      notice={notice}
+      notice={visibleWalletNotice(notice, backend)}
       dialogs={<>{trustDialogs}{khieNotificationPermissionDialog}</>}
       onDismissNotice={() => setNotice(undefined)}
       onScreenChange={(next) => {
