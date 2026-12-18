@@ -1,6 +1,6 @@
 {
   "name": "khie-wallet",
-  "version": "0.8.4",
+  "version": "0.9.0",
   "private": true,
   "main": "index.ts",
   "packageManager": "pnpm@12.4.2",
