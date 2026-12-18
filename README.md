@@ -9,7 +9,7 @@
     alt="Tests" src="https://github.com/Hanssen0/khie-mobile/actions/workflows/test.yml/badge.svg?branch=master"
   /></a>
   <a href="https://github.com/Hanssen0/khie-mobile/actions/workflows/release-android.yml"><img
-    alt="Android APK" src="https://github.com/Hanssen0/khie-mobile/actions/workflows/release-android.yml/badge.svg?branch=master"
+    alt="Android APK" src="https://github.com/Hanssen0/khie-mobile/actions/workflows/release-android.yml/badge.svg?branch=dev"
   /></a>
   <a href="https://github.com/Hanssen0/khie-mobile/releases/latest"><img
     alt="Latest Release" src="https://img.shields.io/github/v/release/Hanssen0/khie-mobile?display_name=tag"
@@ -69,8 +69,9 @@ The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Automated APK releases
 
-Each push to `master` runs the Android release workflow. It runs checks and tests,
-generates the Android project, and publishes standalone Hermes APKs plus their
+Merging the Changesets version PR into `dev` starts the Android release. After
+it publishes, promote the released commit to `master`. The workflow runs checks
+and tests, generates the Android project, and publishes Hermes APKs plus their
 file checksums and signing-certificate fingerprint to GitHub Releases. It
 provides individual `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64` APKs, plus a
 universal APK containing all four Android architectures.

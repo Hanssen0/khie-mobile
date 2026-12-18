@@ -67,20 +67,18 @@ signing material.
 
 Configure `production-android-release` in GitHub Settings → Environments:
 
-1. Restrict deployments to the `master` branch.
+1. Restrict deployments to the `dev` branch. When migrating from the old
+   workflow, replace the `master` rule with an exact `dev` branch rule.
 2. Require approval before deployment. With a second trusted maintainer, require
    that person; while this is a one-person project, require the repository owner
    and leave self-review enabled so each release remains an explicit decision.
 3. Keep signing secrets only on this environment, not as repository secrets.
-4. Protect `master`: require pull requests and passing CI, and limit who can
+4. Protect `dev`: require pull requests and passing CI, and limit who can
    change workflow files.
 
-Each push to `master` first runs the secret-free verification job. Only after it
-passes does the protected release job wait for approval, before the signing key
-is restored. Approve only after checking the commit, diff, release version, and
-workflow changes. If protected-environment approvals are unavailable on the
-repository plan, do not place signing secrets in the repository; instead use a
-manually dispatched release workflow or sign the APK on the trusted machine.
+The release first runs secret-free verification on the merged version PR
+commit. The signing job then waits for approval before it receives the signing
+key. Check the commit, release version and workflow before approval.
 
 ## Verification
 
@@ -93,28 +91,17 @@ The former development APK uses a different debug certificate. It cannot update
 to this release identity. Before uninstalling it, users must back up their
 mnemonic; uninstalling clears the app's local wallet data.
 
-## Release versions and preflight
+## Release procedure
 
-For a change that should ship, run `pnpm exec changeset` and select
-`khie-wallet`. The workflow on upstream `dev` opens or refreshes one version
-PR. It updates `package.json.version`, `app.json.expo.version`, the Android
-`versionCode`, and `CHANGELOG.md`. Merge that PR, then promote `dev` to
-`master` for the signed Android release. The version workflow does not
-publish to npm or create release tags. Repository settings must allow GitHub
-Actions to create pull requests; an Actions-created PR may require workflow
-approval before its tests run.
+1. Include a Changeset for each app change that should ship. The workflow on
+   `dev` opens the version PR and updates the app version, Android build number,
+   and changelog.
+2. Merge the generated version PR on its own. Wait until its signed APK and
+   checksums appear in GitHub Releases before merging anything else into `dev`.
+3. Promote the released commit to `master`. This does not publish again.
 
-The release preflight checks the two versions and Android build number. An
-already-published version is skipped. An existing draft blocks publication:
-inspect it and finish or remove it manually before retrying. A tag with no
-release may be reused only if it already resolves to the exact build commit;
-the workflow never moves tags. API errors fail the job rather than treating
-unknown state as an unused version.
-
-The protected job rechecks after approval, then builds and verifies signing.
-It rechecks and creates the tag at the built commit before uploading the APKs
-and checksums. If a run fails before publication, inspect the release state
-and rerun the failed workflow on the same commit.
-
-Run the dependency-free preflight tests with
-`node --test scripts/release-preflight.test.cjs`; they also run in `pnpm test`.
+If a release fails before creating the tag, rerun the failed job on the
+original run. If the tag or a draft already exists, inspect and finish that
+release manually; the workflow never reuses or overwrites either. The version
+workflow does not publish to npm. GitHub Actions must be allowed to create PRs;
+its version PR may require approval before CI starts.
