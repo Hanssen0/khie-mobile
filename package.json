@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test scripts/release-preflight.test.cjs && vitest run",
     "test:watch": "vitest",
-    "doctor:expo": "EXPO_NO_TELEMETRY=1 pnpm dlx expo-doctor@latest"
+    "doctor:expo": "EXPO_NO_TELEMETRY=1 expo-doctor"
   },
   "dependencies": {
     "@chainsafe/libp2p-noise": "17.0.0",
@@ -75,6 +75,7 @@
     "@react-native/metro-config": "0.89.1",
     "@types/node": "26.6.12",
     "@types/react": "~19.3.0",
+    "expo-doctor": "1.21.9",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },

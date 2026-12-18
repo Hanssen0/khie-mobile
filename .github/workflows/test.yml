@@ -39,8 +39,16 @@ jobs:
       - name: Check TypeScript
         run: pnpm typecheck
 
-      - name: Expo doctor
-        run: pnpm doctor:expo
+      # Use the locked SDK's bundled compatibility table, not Expo's live API.
+      - name: Check Expo dependency compatibility
+        env:
+          EXPO_OFFLINE: 1
+        run: pnpm exec expo install --check
 
       - name: Run tests
         run: pnpm test
+
+      # Doctor also reads live metadata, which can change without a code change.
+      - name: Expo Doctor (advisory)
+        continue-on-error: true
+        run: pnpm doctor:expo
