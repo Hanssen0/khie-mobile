@@ -347,6 +347,9 @@ importers:
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.0
+      expo-doctor:
+        specifier: 1.21.9
+        version: 1.21.9
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -2398,6 +2401,11 @@ packages:
     resolution: {integrity: sha512-X7UQ4gMW93p1J4AUv/Tih+pNozzrZk4R1mJHxfk9l5FMBEkPH3nuECYQwyMaX3pZV3LXN8NIomxjg2hEvk0ong==}
     peerDependencies:
       expo: '*'
+
+  expo-doctor@1.21.9:
+    resolution: {integrity: sha512-m9XYoXHKV65geL/49vrw0CeBv9aEB23cmOo5aC9xK6EKsazd3zH6MysXHhnOnEz5+dH6LULG7syqtJuS9cIsmw==}
+    engines: {node: ^22.13.0 || ^24.3.0 || ^26.0.0 || >=27.0.0}
+    hasBin: true
 
   expo-file-system@59.0.2:
     resolution: {integrity: sha512-saVvw6iE8bwm4rH/hlEUFeylF3v/LPwUqwOcT+uQesk6GzIGfgiC4TeV/a8PDz3ubY4dcoGUF9LPKeCuj09yYQ==}
@@ -6779,6 +6787,8 @@ snapshots:
     dependencies:
       expo: 59.0.2(@babel/core@7.29.7(supports-color@10.2.2))(@expo/dom-webview@59.0.0)(react-native-worklets@0.14.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2))(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)(typescript@7.0.2)
       ua-parser-js: 0.7.41
+
+  expo-doctor@1.21.9: {}
 
   expo-file-system@59.0.2(expo@59.0.2)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2)):
     dependencies:
