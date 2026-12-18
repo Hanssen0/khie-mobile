@@ -2,13 +2,13 @@
   "expo": {
     "name": "Khie Wallet",
     "slug": "khie-wallet",
-    "version": "0.9.0",
+    "version": "0.9.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "android": {
       "package": "com.hanssen0.khiemobile",
-      "versionCode": 17,
+      "versionCode": 18,
       "icon": "./assets/icon.png",
       "intentFilters": [
         {
