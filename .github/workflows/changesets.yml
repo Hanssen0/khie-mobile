@@ -1,0 +1,49 @@
+name: Update Android version PR
+
+on:
+  push:
+    branches:
+      - dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-version-dev
+  cancel-in-progress: true
+
+jobs:
+  version:
+    name: Update version pull request
+    if: github.repository == 'Hanssen0/khie-mobile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Select Changesets mode
+        id: changesets
+        uses: changesets/action/select-mode@v2
+
+      - name: Create or update version PR
+        if: steps.changesets.outputs.mode == 'version'
+        uses: changesets/action/version@v2
+        with:
+          github-token: ${{ github.token }}
+          script: pnpm version:android
+          pr-title: "chore(dev): bump Android version"
+          commit-message: "chore(dev): bump Android version"

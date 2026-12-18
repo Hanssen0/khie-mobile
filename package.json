@@ -9,7 +9,8 @@
     "android": "expo run:android",
     "prebuild": "expo prebuild",
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/release-preflight.test.cjs && vitest run",
+    "test": "node --test scripts/*.test.cjs && vitest run",
+    "version:android": "changeset version && node scripts/sync-android-version.cjs",
     "test:watch": "vitest",
     "doctor:expo": "EXPO_NO_TELEMETRY=1 expo-doctor"
   },
@@ -72,6 +73,7 @@
     "react-native-worklets": "0.14.1"
   },
   "devDependencies": {
+    "@changesets/cli": "3.0.0",
     "@react-native/metro-config": "0.89.1",
     "@types/node": "26.6.12",
     "@types/react": "~19.3.0",

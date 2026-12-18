@@ -95,27 +95,26 @@ mnemonic; uninstalling clears the app's local wallet data.
 
 ## Release versions and preflight
 
-For each release, bump `package.json.version` and `app.json.expo.version`
-together and increment `app.json.expo.android.versionCode`. The dynamic Expo
-config reads the version from `package.json`; the dependency lockfile does not
-record the root package version.
+For a change that should ship, run `pnpm exec changeset` and select
+`khie-wallet`. The workflow on upstream `dev` opens or refreshes one version
+PR. It updates `package.json.version`, `app.json.expo.version`, the Android
+`versionCode`, and `CHANGELOG.md`. Merge that PR, then promote `dev` to
+`master` for the signed Android release. The version workflow does not
+publish to npm or create release tags. Repository settings must allow GitHub
+Actions to create pull requests; an Actions-created PR may require workflow
+approval before its tests run.
 
-Before dependency installation, the verification job checks version consistency
-and uses read-only GitHub API calls to reject an existing release or exact tag
-for that version. It checks all release pages and ignores tag prefix matches.
-All API failures, including 404, authentication, rate-limit and network errors,
-fail the check; only successful lists can establish absence. Existing releases
-(including immutable releases and visible drafts) and tags are intentionally
-never reused, even at the same commit. Use a fresh version after a partial
-publication instead of rerunning against an occupied version.
+The release preflight checks the two versions and Android build number. An
+already-published version is skipped. An existing draft blocks publication:
+inspect it and finish or remove it manually before retrying. A tag with no
+release may be reused only if it already resolves to the exact build commit;
+the workflow never moves tags. API errors fail the job rather than treating
+unknown state as an unused version.
 
-The protected release job repeats this check immediately after checkout, before
-installing dependencies or generating/building Android, to catch changes during
-verification or environment approval. Draft visibility depends on the token's
-access; the release job uses its existing contents-write token. These checks do
-not prove write permission, signing-secret availability or tag-rule compliance,
-and do not reserve a version or eliminate races with later publication. The
-publish step remains authoritative. No release or tag is created by preflight.
+The protected job rechecks after approval, then builds and verifies signing.
+It rechecks and creates the tag at the built commit before uploading the APKs
+and checksums. If a run fails before publication, inspect the release state
+and rerun the failed workflow on the same commit.
 
 Run the dependency-free preflight tests with
 `node --test scripts/release-preflight.test.cjs`; they also run in `pnpm test`.
