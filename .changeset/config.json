@@ -1,0 +1,7 @@
+{
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "baseBranch": "dev",
+  "access": "restricted",
+  "privatePackages": { "version": true, "tag": false }
+}

@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - master
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,7 +15,7 @@ concurrency:
 jobs:
   verify:
     name: Verify release source
-    if: github.ref == 'refs/heads/master'
+    if: github.repository == 'Hanssen0/khie-mobile'
     outputs:
       eligible: ${{ steps.version.outputs.eligible }}
     runs-on: ubuntu-latest
@@ -187,7 +186,15 @@ jobs:
           set -euo pipefail
           notes=release/notes.md
           printf 'Android standalone APK generated from `%s`.\n\n' "$GITHUB_SHA" > "$notes"
-          if prev_tag=$(git describe --tags --abbrev=0 HEAD~1 2>/dev/null); then
+          if [ -f CHANGELOG.md ]; then
+            awk -v version="${RELEASE_VERSION#v}" '
+              /^## / { if (found) exit; found = ($2 == version); next }
+              found { print }
+            ' CHANGELOG.md > release/version-notes.md
+          fi
+          if [ -s release/version-notes.md ]; then
+            cat release/version-notes.md >> "$notes"
+          elif prev_tag=$(git describe --tags --abbrev=0 HEAD~1 2>/dev/null); then
             printf '## Commits since %s\n\n' "$prev_tag" >> "$notes"
             git log --pretty=format:'- %h %s' "${prev_tag}..${GITHUB_SHA}" >> "$notes"
             printf '\n' >> "$notes"
