@@ -1,7 +1,7 @@
 name: Test APK
 
 # Standalone APKs for arm64 phones and x86_64 emulators, signed with throwaway keys.
-# It cannot update an installed release build: uninstall that first.
+# Installs alongside the release. A new key may require uninstalling the previous test APK.
 on:
   push:
     branches: ["ui/**"]
@@ -48,6 +48,7 @@ jobs:
       CI: true
       EXPO_NO_TELEMETRY: 1
       KHIE_BUILD_COMMIT: ${{ github.sha }}
+      KHIE_TEST_APK: "1"
       NODE_ENV: production
 
     steps:
@@ -97,6 +98,11 @@ jobs:
           apks=(app/build/outputs/apk/release/*.apk)
           if (( ${#apks[@]} != 1 )); then
             echo "::error::Expected one APK for $TEST_APK_ABI, got ${#apks[@]}"
+            exit 1
+          fi
+          application_id="$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "${apks[0]}")"
+          if [[ "$application_id" != "com.hanssen0.khiemobile.test" ]]; then
+            echo "::error::Unexpected application ID for $TEST_APK_ABI: $application_id"
             exit 1
           fi
           packaged_abis="$(unzip -Z1 "${apks[0]}" | awk -F/ '$1 == "lib" && $3 ~ /[.]so$/ {print $2}' | sort -u)"
