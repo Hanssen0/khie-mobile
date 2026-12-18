@@ -12,3 +12,13 @@ export function resumeKhieSessionWhenActive(
     return session?.resume();
   }
 }
+
+export function getKhieBackgroundState(
+  pairingSupported: boolean,
+  paired: boolean,
+  screen: string,
+): "idle" | "waiting" | "connected" {
+  if (!pairingSupported) return "idle";
+  if (paired) return "connected";
+  return screen === "khie" || screen === "scanner" ? "waiting" : "idle";
+}

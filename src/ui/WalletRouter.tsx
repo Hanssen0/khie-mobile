@@ -25,12 +25,13 @@ import type { Onboarding, Screen } from "./types";
 import type { ApprovalItem } from "../khie/approvalQueue";
 import type { KhieProviderSessionState } from "../khie/KhieProviderSession";
 import type { TrustDevice } from "../trust/native";
+import { loadSphincsNoticeDismissal, saveSphincsNoticeDismissal, shouldShowSphincsNotice } from "../storage/sphincsNotice";
 import type { ThemePreference } from "../storage/themeSettings";
 import type { UpdateSettings } from "../storage/updateSettings";
 import type { SecureStoreWalletVault, WalletCredential } from "../storage/walletVault";
 import type { LocalMnemonicSigningBackend } from "../wallet/localMnemonicBackend";
 import type { NetworkRpcUrls } from "../wallet/network";
-import type { Network, WalletProfile, WalletState } from "../wallet/types";
+import { isExperimentalSphincs, type Network, type WalletProfile, type WalletState } from "../wallet/types";
 import type { ReleaseAsset } from "../update/githubRelease";
 
 type TabRoute = "home" | "khie" | "settings";
@@ -57,7 +58,7 @@ export function WalletRouter({
   onScreenChange, onFinishOnboarding, onCancelAddingWallet, onPairKhie, onCancelKhiePairing,
   onConnectRelay, onUnpairKhie, onRespondToApproval, onRefreshTrust, onGenerateTrustKey,
   onImportTrustKey, onResetTrustKey, onChangeNetwork, onChangeBiometricUnlock,
-  onChangeMasterPassword, onAddWallet, onRemoveWallet, onSaveRpcUrls, onChangeThemePreference,
+  onChangeMasterPassword, onAddWallet, onAddSphincsWallet, onRemoveWallet, onSaveRpcUrls, onChangeThemePreference,
   onChangeAutomaticUpdateChecks, onCheckForUpdates, onDownloadUpdate,
   onSelectWallet,
 }: {
@@ -78,7 +79,7 @@ export function WalletRouter({
   onResetTrustKey: () => Promise<void>; onChangeNetwork: (network: Network) => void;
   onChangeBiometricUnlock: (enabled: boolean) => Promise<void>;
   onChangeMasterPassword: (oldPassword: string, newPassword: string) => Promise<void>;
-  onAddWallet: () => void; onRemoveWallet: (walletId: string) => Promise<void>;
+  onAddWallet: () => void; onAddSphincsWallet: () => void; onRemoveWallet: (walletId: string) => Promise<void>;
   onSelectWallet: (walletId: string) => Promise<void>;
   onSaveRpcUrls: (urls: NetworkRpcUrls) => Promise<void>;
   onChangeThemePreference: (preference: ThemePreference) => Promise<void>;
@@ -86,7 +87,21 @@ export function WalletRouter({
   onCheckForUpdates: () => Promise<void> | void; onDownloadUpdate: () => Promise<void>;
 }) {
   const theme = useTheme();
+  const sphincs = isExperimentalSphincs(profile);
   const [scannedRecipient, setScannedRecipient] = useState<string>();
+  const [sphincsNoticeDismissed, setSphincsNoticeDismissed] = useState<boolean>();
+  useEffect(() => {
+    let active = true;
+    void loadSphincsNoticeDismissal().then((dismissed) => {
+      if (active) setSphincsNoticeDismissed(dismissed);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+  const dismissSphincsNotice = () => {
+    void saveSphincsNoticeDismissal()
+      .then(setSphincsNoticeDismissed)
+      .catch(onboarding.onError);
+  };
   const background = { backgroundColor: theme.colors.background };
   const baseNavigationTheme = theme.dark ? NavigationDarkTheme : NavigationLightTheme;
   const navigationTheme: NavigationTheme = {
@@ -133,13 +148,13 @@ export function WalletRouter({
     <NavigationContainer theme={navigationTheme} ref={navigationRef} onReady={updateScreen} onStateChange={updateScreen}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="tabs">{() => <Tabs.Navigator initialRouteName={initialTabRoute} tabBar={tabBar} screenOptions={{ headerShown: false }}>
-          <Tabs.Screen name="home">{({ navigation }) => <HomeScreen signer={signer} network={network} profile={profile} wallets={wallets} onSelectWallet={(id) => void onSelectWallet(id).catch(onboarding.onError)} onNavigate={(next) => next === "receive" || next === "send" || next === "trust" ? navigation.getParent()?.navigate(next) : navigation.navigate(next as TabRoute)} />}</Tabs.Screen>
+          <Tabs.Screen name="home">{({ navigation }) => <HomeScreen key={`${profile.id}:${network}`} signer={signer} network={network} profile={profile} wallets={wallets} sphincsNotice={shouldShowSphincsNotice(wallets, sphincsNoticeDismissed) ? { onSetUp: onAddSphincsWallet, onDismiss: dismissSphincsNotice } : undefined} onSelectWallet={(id) => void onSelectWallet(id).catch(onboarding.onError)} onNavigate={(next) => next === "receive" || next === "send" || next === "trust" ? navigation.getParent()?.navigate(next) : navigation.navigate(next as TabRoute)} />}</Tabs.Screen>
           <Tabs.Screen name="khie">{({ navigation }) => <KhieScreen state={sessionState} pairing={pairing} approval={approval} queuedApprovalCount={queuedApprovalCount} network={network} signer={signer} onScan={() => navigation.getParent()?.navigate("scanner")} onPair={onPairKhie} onCancelPairing={onCancelKhiePairing} onConnectRelay={onConnectRelay} onUnpair={onUnpairKhie} onRespond={onRespondToApproval} />}</Tabs.Screen>
           <Tabs.Screen name="settings">{({ navigation }) => <SettingsScreen key={profile.id} backend={localBackend} network={network} profile={profile} wallets={wallets} rpcUrls={rpcUrls} themePreference={themePreference} updateSettings={updateSettings} checkingForUpdates={checkingForUpdates} currentVersion={currentVersion} buildCommit={buildCommit} appArchitecture={appArchitecture} updateAvailable={updateAvailable} updateAsset={updateAsset} biometricAvailable={biometricAvailable} biometricUnlock={biometricUnlock} masterPasswordSet={masterPasswordSet} onChangeNetwork={onChangeNetwork} onChangeBiometricUnlock={onChangeBiometricUnlock} onChangeMasterPassword={onChangeMasterPassword} onSelectWallet={onSelectWallet} onAddWallet={onAddWallet} onManageTrustDevice={() => navigation.getParent()?.navigate("trust")} onRemoveWallet={onRemoveWallet} onSaveRpcUrls={onSaveRpcUrls} onChangeThemePreference={onChangeThemePreference} onChangeAutomaticUpdateChecks={onChangeAutomaticUpdateChecks} onCheckForUpdates={onCheckForUpdates} onDownloadUpdate={onDownloadUpdate} />}</Tabs.Screen>
         </Tabs.Navigator>}</Stack.Screen>
         <Stack.Screen name="trust">{({ navigation }) => trust ? <TrustDeviceScreen device={trust} onBack={() => navigation.goBack()} onRefresh={onRefreshTrust} onGenerate={onGenerateTrustKey} onImport={onImportTrustKey} onReset={onResetTrustKey} /> : null}</Stack.Screen>
-        <Stack.Screen name="receive">{({ navigation }) => <ReceiveScreen signer={signer} onBack={() => navigation.goBack()} />}</Stack.Screen>
-        <Stack.Screen name="send">{({ navigation }) => <SendScreen signer={signer} onBack={() => navigation.goBack()} onScanAddress={() => navigation.navigate("sendScanner")} scannedAddress={scannedRecipient} onScannedAddressConsumed={() => setScannedRecipient(undefined)} />}</Stack.Screen>
+        <Stack.Screen name="receive">{({ navigation }) => <ReceiveScreen signer={signer} network={network} isSphincs={sphincs} onBack={() => navigation.goBack()} />}</Stack.Screen>
+        <Stack.Screen name="send">{({ navigation }) => <SendScreen key={`${profile.id}:${network}`} signer={signer} network={network} isSphincs={sphincs} onBack={() => navigation.goBack()} onScanAddress={() => navigation.navigate("sendScanner")} scannedAddress={scannedRecipient} onScannedAddressConsumed={() => setScannedRecipient(undefined)} />}</Stack.Screen>
         <Stack.Screen name="scanner">{({ navigation }) => <ScannerScreen onCancel={() => navigation.goBack()} onScanned={(value) => { navigation.goBack(); void onPairKhie(value); }} />}</Stack.Screen>
         <Stack.Screen name="sendScanner">{({ navigation }) => <ScannerScreen titleKey="scanWalletAddress" onCancel={() => navigation.goBack()} onScanned={(value) => { setScannedRecipient(value); navigation.goBack(); }} />}</Stack.Screen>
       </Stack.Navigator>

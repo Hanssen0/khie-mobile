@@ -158,8 +158,11 @@ export async function dismissKhieRequestNotification(): Promise<void> {
 }
 
 export function addKhieNotificationResponseListener(
+  walletLoaded: boolean,
   listener: (interaction: KhieNotificationInteraction) => void,
-): () => void {
+): (() => void) | undefined {
+  // Expo retains the launch response; don't consume it before the wallet is known.
+  if (!walletLoaded) return undefined;
   const handle = (response: Notifications.NotificationResponse) => {
     const interaction = parseKhieNotificationResponse(response);
     if (interaction) listener(interaction);

@@ -17,11 +17,12 @@ import { WalletMenu, walletLabel } from "./navigation";
 import { styles } from "./styles";
 import type { Screen } from "./types";
 
-export function HomeScreen({ signer, network, profile, wallets, onSelectWallet, onNavigate }: {
+export function HomeScreen({ signer, network, profile, wallets, sphincsNotice, onSelectWallet, onNavigate }: {
   signer?: Signer;
   network: Network;
   profile: WalletProfile;
   wallets: WalletProfile[];
+  sphincsNotice?: { onSetUp: () => void; onDismiss: () => void };
   onSelectWallet: (walletId: string) => void;
   onNavigate: (screen: Screen) => void;
 }) {
@@ -72,6 +73,16 @@ export function HomeScreen({ signer, network, profile, wallets, onSelectWallet, 
         <PaperButton icon="send" mode="contained" style={styles.flexAction} onPress={() => onNavigate("send")}>{t("send")}</PaperButton>
       </View>
     </>}
+    {sphincsNotice ? <PaperCard mode="outlined">
+      <PaperCard.Content style={styles.walletTypeCopy}>
+        <Text accessibilityRole="header" variant="titleMedium">{t("sphincsNoticeTitle")}</Text>
+        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>{t("sphincsNoticeDescription")}</Text>
+      </PaperCard.Content>
+      <PaperCard.Actions style={styles.walletNoticeActions}>
+        <PaperButton mode="text" onPress={sphincsNotice.onDismiss}>{t("sphincsNoticeDismiss")}</PaperButton>
+        <PaperButton mode="contained-tonal" onPress={sphincsNotice.onSetUp}>{t("sphincsNoticeSetUp")}</PaperButton>
+      </PaperCard.Actions>
+    </PaperCard> : null}
     <View style={styles.recommendedSection}>
       <Text variant="titleLarge">{t("recommendedApps")}</Text>
       <View style={styles.recommendedApps}>{recommendedApps.map((app) => <InfoCard key={app.url} title={app.name} description={app.description} centerContent icon={({ color, size }) => <RecommendedAppIcon name={app.icon} size={size} color={color} />} showExternalLink onPress={() => void Linking.openURL(app.url).catch(() => undefined)} />)}</View>
@@ -79,16 +90,26 @@ export function HomeScreen({ signer, network, profile, wallets, onSelectWallet, 
   </ScrollView>;
 }
 
-export function ReceiveScreen({ signer, onBack }: { signer?: Signer; onBack: () => void }) {
+export function ReceiveScreen({ signer, network, isSphincs, onBack }: { signer?: Signer; network: Network; isSphincs: boolean; onBack: () => void }) {
   const { t } = useI18n();
-  const [address, setAddress] = useState("");
-  useEffect(() => { void signer?.getRecommendedAddress().then(setAddress); }, [signer]);
+  const [result, setResult] = useState<{ signer: Signer; address?: string }>();
+  const currentResult = result?.signer === signer ? result : undefined;
+  const address = currentResult?.address;
+  useEffect(() => {
+    if (!signer) return;
+    let active = true;
+    void signer.getRecommendedAddress().then(
+      (address) => { if (active) setResult({ signer, address }); },
+      () => { if (active) setResult({ signer }); },
+    );
+    return () => { active = false; };
+  }, [signer]);
   return <ScrollView contentContainerStyle={styles.page}>
     <BackButton onPress={onBack} />
     <Text variant="headlineMedium">{t("receive")}</Text>
+    {isSphincs ? <Text variant="bodyMedium">{t(network === "mainnet" ? "ckbMainnet" : "ckbTestnet")}</Text> : null}
     <PaperCard mode="elevated"><PaperCard.Content style={styles.qrContent}>
-      {address ? <QuietQrCode value={address} size={230} /> : <ActivityIndicator />}
-      <CopyableAddress address={address} centered />
+      {address ? <><QuietQrCode value={address} size={230} /><CopyableAddress address={address} centered /></> : currentResult ? <Text>{t("addressReadFailed")}</Text> : <ActivityIndicator />}
     </PaperCard.Content></PaperCard>
   </ScrollView>;
 }
@@ -106,7 +127,7 @@ function CopyableAddress({ address, centered = false }: { address: string; cente
   return <Pressable accessibilityRole="button" accessibilityLabel={copied ? t("walletAddressCopied") : t("copyWalletAddress")} accessibilityLiveRegion="polite" onPress={() => void copy()} style={({ pressed }) => [styles.addressCopyRow, centered && styles.addressCopyRowCentered, pressed && styles.endpointCopyRowPressed]}><Text variant="bodyMedium" selectable numberOfLines={centered ? 3 : 1} ellipsizeMode="middle" style={[styles.mono, styles.addressCopyText, centered && styles.centerText]}>{address}</Text><Icon source={copied ? "check" : "content-copy"} size={18} color={theme.colors.onSurfaceVariant} /></Pressable>;
 }
 
-export function SendScreen({ signer, onBack, onScanAddress, scannedAddress, onScannedAddressConsumed }: { signer?: Signer; onBack: () => void; onScanAddress: () => void; scannedAddress?: string; onScannedAddressConsumed: () => void }) {
+export function SendScreen({ signer, network, isSphincs, onBack, onScanAddress, scannedAddress, onScannedAddressConsumed }: { signer?: Signer; network: Network; isSphincs: boolean; onBack: () => void; onScanAddress: () => void; scannedAddress?: string; onScannedAddressConsumed: () => void }) {
   const { t } = useI18n();
   const appDialog = useAppDialog();
   const [recipient, setRecipient] = useState("");
@@ -237,6 +258,7 @@ export function SendScreen({ signer, onBack, onScanAddress, scannedAddress, onSc
   if (prepared && signer === prepared.signer && draftRevision.current === prepared.revision) return <ScrollView contentContainerStyle={styles.page}>
     <BackButton onPress={() => setPrepared(undefined)} />
     <Text variant="headlineMedium">{t("reviewTransaction")}</Text>
+    {isSphincs ? <Text variant="labelLarge">{t(network === "mainnet" ? "ckbMainnet" : "ckbTestnet")}</Text> : null}
     <TransactionApprovalDetails client={prepared.signer.client} transaction={prepared.transaction} signer={prepared.signer} requestedFeeRate={feeOption === "auto" ? undefined : prepared.feeRate} />
     <View style={styles.approvalActions}><PaperButton mode="outlined" style={styles.flexAction} onPress={() => setPrepared(undefined)}>{t("back")}</PaperButton><PaperButton mode="contained" style={styles.flexAction} icon="send" loading={sending} disabled={sending} onPress={() => void send()}>{t("send")}</PaperButton></View>
   </ScrollView>;
@@ -244,6 +266,7 @@ export function SendScreen({ signer, onBack, onScanAddress, scannedAddress, onSc
   return <KeyboardAwareScrollView bottomOffset={16} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
     <BackButton onPress={onBack} />
     <Text variant="headlineMedium">{t("sendCkb")}</Text>
+    {isSphincs ? <Text variant="labelLarge">{t(network === "mainnet" ? "ckbMainnet" : "ckbTestnet")}</Text> : null}
     <FloatingLabelTextInput label={t("recipientAddress")} placeholder={t("recipientAddressPlaceholder")} autoCapitalize="none" autoCorrect={false} multiline numberOfLines={3} textAlignVertical="top" style={styles.recipientAddressInput} value={recipient} onChangeText={(value) => { setRecipient(value); invalidateDraft(); }} right={<PaperTextInput.Icon icon="qrcode-scan" accessibilityLabel={t("scanWalletAddress")} onPress={onScanAddress} />} />
     <View style={styles.amountRow}><View style={styles.amountInput}><FloatingLabelTextInput label={t("amount")} keyboardType="decimal-pad" value={amount} onChangeText={(value) => { setAmount(value.replace(/[^0-9.]/g, "")); invalidateDraft(); }} /></View><PaperButton mode="contained-tonal" loading={preparing} disabled={preparing || !signer} onPress={() => void useMaximum()}>{t("max")}</PaperButton></View>
     {amount.length > 0 && !parsedAmount ? <HelperText type="error" visible>{t("invalidSendAmount")}</HelperText> : null}

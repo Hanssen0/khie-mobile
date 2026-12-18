@@ -6,8 +6,11 @@ import {
   type Signer,
 } from "@ckb-ccc/core";
 
+import { sphincsLock } from "@ckb-ccc/sphincs-lock";
+
 import { LocalizedError } from "../errors";
 import type { WalletAuthenticationPurpose } from "../storage/walletVault";
+import { SPHINCS_ALGORITHM } from "./types";
 import { deriveAccount } from "./derivation";
 import type {
   AccountDescriptor,
@@ -16,10 +19,15 @@ import type {
   SigningPurpose,
 } from "./types";
 
-const capabilities = new Set<SigningCapability>(["message", "transaction"]);
+const sphincsParameterSet = "sha2-128s";
+
+const secpCapabilities = new Set<SigningCapability>(["message", "transaction"]);
+const sphincsCapabilities = new Set<SigningCapability>(["transaction"]);
 
 export class LocalMnemonicSigningBackend implements ExportableSigningBackend {
-  readonly capabilities = capabilities;
+  get capabilities(): ReadonlySet<SigningCapability> {
+    return this.account.algorithm === SPHINCS_ALGORITHM ? sphincsCapabilities : secpCapabilities;
+  }
 
   constructor(
     readonly account: AccountDescriptor,
@@ -41,6 +49,12 @@ export class LocalMnemonicSigningBackend implements ExportableSigningBackend {
   }
 
   getReadOnlySigner(client: Client): Signer {
+    if (this.account.algorithm === SPHINCS_ALGORITHM) {
+      return new sphincsLock.SignerPublicKey(client, {
+        publicKey: this.account.publicKey,
+        parameterSet: sphincsParameterSet,
+      });
+    }
     return new SignerCkbPublicKey(client, this.account.publicKey);
   }
 
@@ -50,12 +64,15 @@ export class LocalMnemonicSigningBackend implements ExportableSigningBackend {
     operation: (signer: Signer) => Promise<T>,
   ): Promise<T> {
     this.assertRequestValid();
+    if (!this.capabilities.has(purpose)) {
+      throw new LocalizedError("sphincsMessageUnsupported", "SPHINCS+ message signing is not supported");
+    }
     const mnemonic = await this.unlock(
       purpose === "message" ? "signMessage" : "signTransaction",
       this.request?.signal,
     );
     this.assertRequestValid();
-    const { account, privateKey } = deriveAccount(mnemonic);
+    const { account, privateKey } = deriveAccount(mnemonic, this.account.algorithm);
     try {
       if (account.publicKey !== this.account.publicKey) {
         throw new LocalizedError(
@@ -64,7 +81,13 @@ export class LocalMnemonicSigningBackend implements ExportableSigningBackend {
         );
       }
       this.assertRequestValid();
-      const result = await operation(new SignerCkbPrivateKey(client, privateKey));
+      const signer = this.account.algorithm === SPHINCS_ALGORITHM
+        ? new sphincsLock.SignerPrivateKey(client, {
+            privateKey,
+            parameterSet: sphincsParameterSet,
+          })
+        : new SignerCkbPrivateKey(client, privateKey);
+      const result = await operation(signer);
       this.assertRequestValid();
       return result;
     } finally {
@@ -81,6 +104,9 @@ export class LocalMnemonicSigningBackend implements ExportableSigningBackend {
 
   async exportPrivateKey(): Promise<string> {
     this.assertRequestValid();
+    if (this.account.algorithm === SPHINCS_ALGORITHM) {
+      throw new LocalizedError("sphincsBackupOnly", "Back up this account with its mnemonic");
+    }
     const mnemonic = await this.unlock("viewPrivateKey", this.request?.signal);
     this.assertRequestValid();
     const { privateKey } = deriveAccount(mnemonic);
