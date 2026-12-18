@@ -1,8 +1,7 @@
 name: Build Android APK
 
 on:
-  pull_request:
-    types: [closed]
+  push:
     branches: [dev]
 
 permissions:
@@ -13,29 +12,60 @@ jobs:
     name: Verify release source
     if: >-
       github.repository == 'Hanssen0/khie-mobile' &&
-      github.event.pull_request.merged &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'changeset-release/dev' &&
-      github.event.pull_request.user.login == 'github-actions[bot]'
+      github.ref == 'refs/heads/dev' &&
+      !github.event.deleted && !github.event.forced
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.source.outputs.commit }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       CI: true
       EXPO_NO_TELEMETRY: 1
-      KHIE_BUILD_COMMIT: ${{ github.event.pull_request.merge_commit_sha }}
       NODE_ENV: production
 
     steps:
+      - name: Select the merged Changesets release commit
+        id: source
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { data: prs } = await github.rest.pulls.list({
+              ...context.repo,
+              state: 'closed',
+              base: 'dev',
+              head: context.repo.owner + ':changeset-release/dev',
+              sort: 'updated',
+              direction: 'desc',
+            });
+            const releasePR = prs.find(pr =>
+              pr.merged_at &&
+              pr.merge_commit_sha === context.sha &&
+              pr.head.repo?.full_name === context.payload.repository.full_name &&
+              pr.user?.login === 'github-actions[bot]'
+            );
+            if (releasePR) {
+              core.setOutput('commit', releasePR.merge_commit_sha);
+              return;
+            }
+
+            core.info('This dev push is not a Changesets version PR merge.');
+
       - name: Check out source
+        if: steps.source.outputs.commit != ''
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          ref: ${{ steps.source.outputs.commit }}
 
       - name: Read release version
+        if: steps.source.outputs.commit != ''
         id: version
+        env:
+          KHIE_BUILD_COMMIT: ${{ steps.source.outputs.commit }}
         uses: actions/github-script@v9
         with:
           script: |
@@ -47,23 +77,28 @@ jobs:
                 expo.android.versionCode < 1 || expo.android.versionCode > 2100000000) {
               throw new Error('Expected matching stable app versions and a valid Android versionCode.');
             }
+            core.notice('Release v' + version + ' from ' + process.env.KHIE_BUILD_COMMIT);
             core.setOutput('version', 'v' + version);
 
       - name: Install pnpm, Node.js and dependencies
+        if: steps.source.outputs.commit != ''
         uses: pnpm/setup@v3
         with:
           runtime: node@24
           cache: true
 
       - name: Check TypeScript
+        if: steps.source.outputs.commit != ''
         run: pnpm typecheck
 
       - name: Run tests
+        if: steps.source.outputs.commit != ''
         run: pnpm test
 
   release:
     name: Build and publish APK
     needs: verify
+    if: needs.verify.outputs.commit != ''
     runs-on: ubuntu-latest
     environment: production-android-release
     timeout-minutes: 45
@@ -72,7 +107,7 @@ jobs:
     env:
       CI: true
       EXPO_NO_TELEMETRY: 1
-      KHIE_BUILD_COMMIT: ${{ github.event.pull_request.merge_commit_sha }}
+      KHIE_BUILD_COMMIT: ${{ needs.verify.outputs.commit }}
       NODE_ENV: production
       RELEASE_VERSION: ${{ needs.verify.outputs.version }}
 
@@ -81,7 +116,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          ref: ${{ needs.verify.outputs.commit }}
           fetch-depth: 0
 
       - name: Install pnpm, Node.js and dependencies
@@ -169,7 +204,7 @@ jobs:
         run: |
           set -euo pipefail
           notes=release/notes.md
-          printf 'Android standalone APK generated from `%s`.\n\n' "$GITHUB_SHA" > "$notes"
+          printf 'Android standalone APK generated from `%s`.\n\n' "$KHIE_BUILD_COMMIT" > "$notes"
           if [ -f CHANGELOG.md ]; then
             awk -v version="${RELEASE_VERSION#v}" '
               /^## / { if (found) exit; found = ($2 == version); next }
