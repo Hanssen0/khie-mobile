@@ -1,5 +1,11 @@
 # khie-wallet
 
+## 0.9.1
+
+### Patch Changes
+
+- 8a8478e: Fix signed Android releases so they start when a Changesets version pull request is merged into `dev`.
+
 ## 0.9.0
 
 ### Minor Changes
