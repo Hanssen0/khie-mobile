@@ -76,8 +76,9 @@ Configure `production-android-release` in GitHub Settings → Environments:
 4. Protect `dev`: require pull requests and passing CI, and limit who can
    change workflow files.
 
-The release first runs secret-free verification on the merged version PR
-commit. The signing job then waits for approval before it receives the signing
+The workflow runs on `dev` pushes and normally selects only the exact merge
+commit of the Changesets version PR. It first verifies that source without
+signing secrets. The signing job then waits for approval before it receives the signing
 key. Check the commit, release version and workflow before approval.
 
 ## Verification
@@ -101,7 +102,7 @@ mnemonic; uninstalling clears the app's local wallet data.
 3. Promote the released commit to `master`. This does not publish again.
 
 If a release fails before creating the tag, rerun the failed job on the
-original run. If the tag or a draft already exists, inspect and finish that
+original eligible `dev` run. If the tag or a draft already exists, inspect and finish that
 release manually; the workflow never reuses or overwrites either. The version
 workflow does not publish to npm. GitHub Actions must be allowed to create PRs;
 its version PR may require approval before CI starts.
