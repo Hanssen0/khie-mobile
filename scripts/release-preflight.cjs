@@ -2,7 +2,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 // Read-only snapshot: publication can still fail or race after this check.
-module.exports = async function releasePreflight({ github, context, root = process.cwd() }) {
+module.exports = async function releasePreflight({ github, context, root = process.cwd(), createTag = false }) {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const app = JSON.parse(readFileSync(join(root, "app.json"), "utf8"));
   if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(pkg.version)) {
@@ -23,16 +23,29 @@ module.exports = async function releasePreflight({ github, context, root = proce
     ...context.repo,
     per_page: 100,
   });
-  if (releases.some((release) => release.tag_name === tag)) {
-    throw new Error(`Release ${tag} already exists. Bump the version before releasing; existing releases are not overwritten.`);
+  const release = releases.find((item) => item.tag_name === tag);
+  if (release && !release.draft) {
+    return { tag, eligible: false };
+  }
+  if (release) {
+    throw new Error(`Release ${tag} already has a draft; finish or remove it before retrying.`);
   }
   const { data: refs } = await github.rest.git.listMatchingRefs({
     ...context.repo,
     ref: `tags/${tag}`,
   });
   // The API also returns prefix matches (e.g. v0.8.40 for v0.8.4).
-  if (refs.some((ref) => ref.ref === `refs/tags/${tag}`)) {
-    throw new Error(`Tag ${tag} already exists. Bump the version before releasing; existing tags are not reused.`);
+  const ref = `refs/tags/${tag}`;
+  const existing = refs.find((item) => item.ref === ref);
+  if (existing) {
+    const sha = existing.object.type === "tag"
+      ? (await github.rest.repos.getCommit({ ...context.repo, ref: `tags/${tag}` })).data.sha
+      : existing.object.sha;
+    if (sha !== context.sha) {
+      throw new Error(`Tag ${tag} already points to another commit; it will not be moved.`);
+    }
+  } else if (createTag) {
+    await github.rest.git.createRef({ ...context.repo, ref, sha: context.sha });
   }
-  return tag;
+  return { tag, eligible: true };
 };

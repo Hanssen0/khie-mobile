@@ -5,9 +5,10 @@ const { join } = require("node:path");
 const { test } = require("node:test");
 const preflight = require("./release-preflight.cjs");
 
+const sha = "a".repeat(40);
 const repo = { owner: "Hanssen0", repo: "khie-mobile" };
 function fixture(t, { version = "0.8.4", appVersion = version, versionCode = 16,
-  releases = [], refs = [], failure, failAt = "releases" } = {}) {
+  releases = [], refs = [], taggedCommit = sha, failure, failAt = "releases" } = {}) {
   const root = mkdtempSync(join(tmpdir(), "khie-preflight-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   writeFileSync(join(root, "package.json"), JSON.stringify({ version }));
@@ -25,8 +26,18 @@ function fixture(t, { version = "0.8.4", appVersion = version, versionCode = 16,
       return releases;
     },
     rest: {
-      repos: { listReleases },
-      git: { listMatchingRefs: async (params) => {
+      repos: { listReleases, getCommit: async (params) => {
+        assert.deepEqual(params, { ...repo, ref: `tags/v${version}` });
+        calls.push("resolve-tag");
+        return { data: { sha: taggedCommit } };
+      } },
+      git: {
+        createRef: async (params) => {
+          assert.deepEqual(params, { ...repo, ref: `refs/tags/v${version}`, sha });
+          calls.push("create");
+          if (failure && failAt === "create") throw failure;
+        },
+        listMatchingRefs: async (params) => {
         assert.deepEqual(params, { ...repo, ref: `tags/v${version}` });
         calls.push("refs");
         if (failure && failAt === "refs") throw failure;
@@ -34,40 +45,61 @@ function fixture(t, { version = "0.8.4", appVersion = version, versionCode = 16,
       } },
     },
   };
-  return { run: () => preflight({ github, context: { repo }, root }), calls };
+  return { run: (createTag = false) => preflight({ github, context: { repo, sha }, root, createTag }), calls };
 }
 
 test("fresh version passes with successful empty release and tag lists", async (t) => {
   const f = fixture(t);
-  assert.equal(await f.run(), "v0.8.4");
+  assert.deepEqual(await f.run(), { tag: "v0.8.4", eligible: true });
   assert.deepEqual(f.calls, ["releases", "refs"]);
 });
 
 test("unrelated releases and prefix-matching tags do not occupy the version", async (t) => {
   const f = fixture(t, { releases: [{ tag_name: "v0.8.3" }],
     refs: [{ ref: "refs/tags/v0.8.40" }, { ref: "refs/tags/v0.8.4-rc.1" }] });
-  assert.equal(await f.run(), "v0.8.4");
+  assert.deepEqual(await f.run(), { tag: "v0.8.4", eligible: true });
 });
 
-for (const release of [
-  { immutable: true, draft: false },
-  { immutable: false, draft: false },
-  { immutable: false, draft: true },
-]) {
-  test(`existing release is rejected: ${JSON.stringify(release)}`, async (t) => {
-    const f = fixture(t, { releases: [
-      ...Array.from({ length: 100 }, (_, i) => ({ tag_name: `v0.7.${i}` })),
-      { ...release, tag_name: "v0.8.4" },
-    ] });
-    await assert.rejects(f.run(), /Release v0.8.4 already exists/);
-    assert.deepEqual(f.calls, ["releases"]);
-  });
-}
+test("an exact published release skips without touching tags", async (t) => {
+  const f = fixture(t, { releases: [
+    ...Array.from({ length: 100 }, (_, i) => ({ tag_name: `v0.7.${i}` })),
+    { draft: false, tag_name: "v0.8.4" },
+  ] });
+  assert.deepEqual(await f.run(true), { tag: "v0.8.4", eligible: false });
+  assert.deepEqual(f.calls, ["releases"]);
+});
+
+test("an exact draft is not published or overwritten", async (t) => {
+  const f = fixture(t, { releases: [{ draft: true, tag_name: "v0.8.4" }] });
+  await assert.rejects(f.run(true), /already has a draft/);
+  assert.deepEqual(f.calls, ["releases"]);
+});
+
+test("publish phase creates a tag at the exact built commit", async (t) => {
+  const f = fixture(t);
+  assert.deepEqual(await f.run(true), { tag: "v0.8.4", eligible: true });
+  assert.deepEqual(f.calls, ["releases", "refs", "create"]);
+});
+
+test("a concurrent tag creation conflict stops publication", async (t) => {
+  const failure = Object.assign(new Error("Tag was concurrently created"), { status: 422 });
+  const f = fixture(t, { failure, failAt: "create" });
+  await assert.rejects(f.run(true), (error) => error === failure);
+  assert.deepEqual(f.calls, ["releases", "refs", "create"]);
+});
 
 for (const type of ["commit", "tag"]) {
-  test(`existing ${type} ref without a release is rejected`, async (t) => {
-    const f = fixture(t, { refs: [{ ref: "refs/tags/v0.8.4", object: { type, sha: "a".repeat(40) } }] });
-    await assert.rejects(f.run(), /Tag v0.8.4 already exists/);
+  test(`reuse a ${type} ref only when it resolves to the built commit`, async (t) => {
+    const f = fixture(t, { refs: [{ ref: "refs/tags/v0.8.4", object: { type, sha } }] });
+    assert.deepEqual(await f.run(true), { tag: "v0.8.4", eligible: true });
+    assert.deepEqual(f.calls, type === "tag" ? ["releases", "refs", "resolve-tag"] : ["releases", "refs"]);
+  });
+
+  test(`reject a ${type} ref pointing at another commit`, async (t) => {
+    const other = "b".repeat(40);
+    const f = fixture(t, { refs: [{ ref: "refs/tags/v0.8.4", object: { type, sha: other } }], taggedCommit: other });
+    await assert.rejects(f.run(true), /points to another commit/);
+    assert.ok(!f.calls.includes("create"));
   });
 }
 
