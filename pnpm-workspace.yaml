@@ -2,8 +2,9 @@ allowBuilds:
   esbuild: true
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
+  - '@ckb-ccc/core@1.25.1'
+  - '@ckb-ccc/sphincs-lock@0.1.0'
   - '@ckb-ccc/libp2p@0.2.1 || 0.3.0'
   - '@ckb-ccc/core@1.22.0'
-  - '@ckb-ccc/sphincs-lock@0.0.0-canary-55618aae0b9966ce4ee5c1e59a8f09e1e87d7c3d'
 patchedDependencies:
   react-native-quick-base64@3.0.3: patches/react-native-quick-base64@3.0.3.patch
