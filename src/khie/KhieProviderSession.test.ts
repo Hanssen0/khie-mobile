@@ -2,9 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PeerId } from "@libp2p/interface";
 import { multiaddr } from "@multiformats/multiaddr";
 
+import { pairingDiagnostics } from "../runtime/pairingDiagnostics";
 import { KhieProviderSession } from "./KhieProviderSession";
 import { encodePairingEndpointMobile } from "./pairingEndpointCodec";
 import { DEFAULT_KHIE_RELAY_ADDRESS } from "./protocol";
+
+afterEach(() => pairingDiagnostics.setEnabled(false));
 
 const createRelayConnection = (id: string) => ({
   close: vi.fn(async () => {}),
@@ -92,6 +95,7 @@ describe("KhieProviderSession relay address", () => {
     Object.assign(session, { node });
 
     await session.connectRelay();
+    pairingDiagnostics.setEnabled(true);
     node.dispatchEvent(
       new CustomEvent("connection:close", { detail: first }),
     );
@@ -105,6 +109,10 @@ describe("KhieProviderSession relay address", () => {
       relayConnected: true,
       relayConnecting: false,
     });
+    expect(JSON.parse(pairingDiagnostics.report()!).events).toEqual([
+      { event: "relay.lost", elapsedMs: expect.any(Number) },
+      { event: "relay.ready", elapsedMs: expect.any(Number) },
+    ]);
   });
 
   it("retries when the initial relay dial fails", async () => {
@@ -378,6 +386,18 @@ describe("KhieProviderSession pairing changes", () => {
     (session as unknown as { observe: (node: EventTarget) => void }).observe(node);
     return { emit, onPairingChange, session };
   }
+
+  it("captures the confirmation when the connector scans the wallet QR", async () => {
+    const { emit, session } = setup();
+    pairingDiagnostics.setEnabled(true);
+    emit("paired");
+    emit("paired");
+    expect(session.snapshot.paired).toBe(true);
+    expect(JSON.parse(pairingDiagnostics.report()!).events).toEqual([
+      { event: "pair.peer.confirmed", elapsedMs: expect.any(Number) },
+    ]);
+    await session.close();
+  });
 
   it("notifies once on pairing and remote unpair, not on transport flaps", async () => {
     const { emit, onPairingChange, session } = setup();
