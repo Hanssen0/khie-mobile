@@ -2,4 +2,4 @@
 "khie-wallet": patch
 ---
 
-Clear cached cell and transaction data when connecting to or disconnecting from an app.
+Refresh cached chain queries when connecting to or disconnecting from an app without losing pending wallet transactions.

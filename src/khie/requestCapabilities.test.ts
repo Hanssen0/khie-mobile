@@ -13,6 +13,7 @@ import { JsonRpcTransformers } from "@ckb-ccc/core/advanced";
 import { describe, expect, it, vi } from "vitest";
 
 import { deriveAccount, mnemonicFromEntropy } from "../wallet/derivation";
+import { KhieClientCache } from "../wallet/khieClientCache";
 import { KhieSignerAdapter } from "../wallet/khieSignerAdapter";
 import { LocalMnemonicSigningBackend } from "../wallet/localMnemonicBackend";
 import { SPHINCS_ALGORITHM } from "../wallet/types";
@@ -29,13 +30,14 @@ describe("Khie RPC wallet capabilities", () => {
   ] as const)(
     "connects and signs an ordinary transaction on %s without enabling off-chain signatures",
     async (networkId, Client) => {
-      const currentClient = new Client({ url: "http://127.0.0.1:1" });
+      const cache = new KhieClientCache();
+      const currentClient = new Client({ url: "http://127.0.0.1:1", cache });
       const { account, privateKey } = deriveAccount(mnemonic, SPHINCS_ALGORITHM);
       privateKey.fill(0);
       const unlock = vi.fn(async () => mnemonic);
       const backend = new LocalMnemonicSigningBackend(account, unlock);
       let signer = new KhieSignerAdapter(currentClient, backend);
-      const clearCache = vi.spyOn(currentClient.cache, "clear");
+      const clearCache = vi.spyOn(cache, "clearQueries");
       const queue = new ApprovalQueue();
       const enqueue = vi.spyOn(queue, "enqueue");
       const notifyWallet = vi.fn();

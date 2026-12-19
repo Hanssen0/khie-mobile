@@ -337,7 +337,7 @@ describe("KhieProviderSession pairing lifetime", () => {
 });
 
 describe("KhieProviderSession pairing changes", () => {
-  function setup() {
+  function setup(getPeer = async () => ({ metadata: new Map() })) {
     const id = "12D3KooWEUcGkHCFDcU5HucKpknW8iLt36UdGoxD2sGNkXQ8U8db";
     const peer = {
       equals: (other: PeerId) => other.toString() === id,
@@ -360,7 +360,7 @@ describe("KhieProviderSession pairing changes", () => {
     Object.assign(node, {
       getConnections: () => [],
       getMultiaddrs: () => [],
-      peerStore: { get: async () => ({ metadata: new Map() }) },
+      peerStore: { get: getPeer },
       services: {
         jsonRpc: { onError: noopSubscription },
         pairing: {
@@ -394,6 +394,22 @@ describe("KhieProviderSession pairing changes", () => {
     emit("unpaired");
     await session.close();
     expect(onPairingChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not restore a peer snapshot when its pending lookup resolves after close", async () => {
+    const peerLookup = Promise.withResolvers<{ metadata: Map<string, Uint8Array> }>();
+    const getPeer = vi.fn(() => peerLookup.promise);
+    const { emit, session } = setup(getPeer);
+
+    emit("paired");
+    expect(getPeer).toHaveBeenCalledOnce();
+    expect(session.snapshot.paired).toBe(true);
+
+    await session.close();
+    peerLookup.resolve({ metadata: new Map() });
+    await peerLookup.promise;
+
+    expect(session.snapshot).toMatchObject({ paired: false, remotePeer: undefined });
   });
 
   it.each(["unpair", "close"] as const)(

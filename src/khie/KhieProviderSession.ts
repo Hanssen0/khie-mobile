@@ -459,7 +459,11 @@ export class KhieProviderSession {
     } catch {
       // Identify may not have populated the peer store yet.
     }
-    if (updateId !== this.remotePeerUpdateId || !this.pairedPeer?.equals(peerId)) {
+    if (
+      this.abortController.signal.aborted ||
+      updateId !== this.remotePeerUpdateId ||
+      !this.pairedPeer?.equals(peerId)
+    ) {
       return;
     }
     const connections = node.getConnections(peerId).filter(({ status }) => status === "open");
