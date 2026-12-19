@@ -101,7 +101,6 @@ import {
   type WalletAuthenticationPurpose,
 } from "./src/storage/walletVault";
 import { LocalMnemonicSigningBackend } from "./src/wallet/localMnemonicBackend";
-import { clearKhieClientQueries } from "./src/wallet/khieClientCache";
 import { KhieSignerAdapter } from "./src/wallet/khieSignerAdapter";
 import { TrustHardwareSigningBackend, type RequestTrustPin } from "./src/wallet/trustHardwareBackend";
 import {
@@ -1292,10 +1291,11 @@ function WalletApp({
       endpointUrl,
       handler,
       onPairingChange: () => {
-        // Only reset wallet-owned chain data. Transport reconnects preserve
-        // the pairing, and the dApp maintains its own client/cache.
+        // A pairing change resets the wallet's shared CCC cell and transaction
+        // cache, including pending cell marks. Transport reconnects preserve it;
+        // the dApp's own cache is independent.
         void Promise.all(
-          Object.values(clients.current).map(clearKhieClientQueries),
+          Object.values(clients.current).map(({ cache }) => cache.clear()),
         ).catch((cause: unknown) => {
           console.error("Failed to clear Khie client caches", cause);
         });

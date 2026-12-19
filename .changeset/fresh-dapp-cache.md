@@ -2,4 +2,4 @@
 "khie-wallet": patch
 ---
 
-Refresh cached chain queries when connecting to or disconnecting from an app without losing pending wallet transactions.
+Clear Khie's cached cell and transaction data when connecting to or disconnecting from an app. This also clears local tracking of pending transfers and unconfirmed change; transactions already submitted to the network are not canceled.

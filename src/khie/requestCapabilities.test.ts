@@ -13,7 +13,6 @@ import { JsonRpcTransformers } from "@ckb-ccc/core/advanced";
 import { describe, expect, it, vi } from "vitest";
 
 import { deriveAccount, mnemonicFromEntropy } from "../wallet/derivation";
-import { KhieClientCache } from "../wallet/khieClientCache";
 import { KhieSignerAdapter } from "../wallet/khieSignerAdapter";
 import { LocalMnemonicSigningBackend } from "../wallet/localMnemonicBackend";
 import { SPHINCS_ALGORITHM } from "../wallet/types";
@@ -30,14 +29,15 @@ describe("Khie RPC wallet capabilities", () => {
   ] as const)(
     "connects and signs an ordinary transaction on %s without enabling off-chain signatures",
     async (networkId, Client) => {
-      const cache = new KhieClientCache();
-      const currentClient = new Client({ url: "http://127.0.0.1:1", cache });
+      const currentClient = new Client({ url: "http://127.0.0.1:1" });
       const { account, privateKey } = deriveAccount(mnemonic, SPHINCS_ALGORITHM);
       privateKey.fill(0);
       const unlock = vi.fn(async () => mnemonic);
       const backend = new LocalMnemonicSigningBackend(account, unlock);
       let signer = new KhieSignerAdapter(currentClient, backend);
-      const clearCache = vi.spyOn(cache, "clearQueries");
+      const clearCache = vi.spyOn(currentClient.cache, "clear");
+      const cachedInput = { txHash: proofHash, index: 0 };
+      await currentClient.cache.markUnusable(cachedInput);
       const queue = new ApprovalQueue();
       const enqueue = vi.spyOn(queue, "enqueue");
       const notifyWallet = vi.fn();
@@ -80,6 +80,7 @@ describe("Khie RPC wallet capabilities", () => {
         queue.respond(queue.current!.id, false);
         await rejection;
         expect(clearCache).not.toHaveBeenCalled();
+        expect(await currentClient.cache.isUnusable(cachedInput)).toBe(true);
         await vi.waitFor(() => expect(queue.current).toBeUndefined());
 
         const connect = rpc("connect", "connect", sessionId, networkId);
@@ -90,6 +91,7 @@ describe("Khie RPC wallet capabilities", () => {
         await expect(connect).resolves.toBeNull();
         expect(owner.value.isConnected).toBe(true);
         expect(clearCache).toHaveBeenCalledOnce();
+        expect(await currentClient.cache.isUnusable(cachedInput)).toBe(false);
         const signOnly = vi.spyOn(signer, "signOnlyTransaction");
         expect(unlock).not.toHaveBeenCalled();
 

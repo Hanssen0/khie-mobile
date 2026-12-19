@@ -1,7 +1,6 @@
 import { ClientPublicMainnet, ClientPublicTestnet, type Client } from "@ckb-ccc/core";
 
 import { LocalizedError } from "../errors";
-import { KhieClientCache } from "./khieClientCache";
 import type { Network } from "./types";
 
 export type NetworkRpcUrls = Record<Network, string>;
@@ -32,13 +31,15 @@ export function clientForNetwork(
     );
   }
 
-  const cache = new KhieClientCache();
-  const config = normalizedUrl === DEFAULT_NETWORK_RPC_URLS[network]
-    ? { cache }
-    : { cache, url: normalizedUrl, fallbacks: [] };
+  if (normalizedUrl === DEFAULT_NETWORK_RPC_URLS[network]) {
+    return network === "mainnet"
+      ? new ClientPublicMainnet()
+      : new ClientPublicTestnet();
+  }
+
   return network === "mainnet"
-    ? new ClientPublicMainnet(config)
-    : new ClientPublicTestnet(config);
+    ? new ClientPublicMainnet({ url: normalizedUrl, fallbacks: [] })
+    : new ClientPublicTestnet({ url: normalizedUrl, fallbacks: [] });
 }
 
 export function networkFromId(networkId: string): Network {

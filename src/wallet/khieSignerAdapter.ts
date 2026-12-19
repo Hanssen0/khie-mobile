@@ -8,7 +8,6 @@ import {
   type TransactionLike,
 } from "@ckb-ccc/core";
 
-import { clearKhieClientQueries } from "./khieClientCache";
 import { SPHINCS_ALGORITHM, type SigningBackend } from "./types";
 
 export class KhieSignerAdapter extends Signer {
@@ -26,7 +25,7 @@ export class KhieSignerAdapter extends Signer {
     client: Signer["client"],
     backend: SigningBackend,
   ): Promise<KhieSignerAdapter> {
-    await clearKhieClientQueries(client);
+    await client.cache.clear();
     return new KhieSignerAdapter(client, backend);
   }
 
