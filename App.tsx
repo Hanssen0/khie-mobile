@@ -327,6 +327,7 @@ function WalletApp({
   const [walletPasswordError, setWalletPasswordError] = useState<string>();
   const [unlockingWallet, setUnlockingWallet] = useState(false);
   const [biometricUnlocking, setBiometricUnlocking] = useState(false);
+  const [sphincsSigningCount, setSphincsSigningCount] = useState(0);
   const [trustPinResetOpen, setTrustPinResetOpen] = useState(false);
   const [trustPuk, setTrustPuk] = useState("");
   const [trustNewPin, setTrustNewPin] = useState("");
@@ -1098,6 +1099,8 @@ function WalletApp({
               }
               return mnemonic;
             },
+            undefined,
+            (active) => setSphincsSigningCount((count) => count + (active ? 1 : -1)),
           )
         : undefined,
     [profile, requestWalletUnlock],
@@ -1617,6 +1620,8 @@ function WalletApp({
     <Portal>
       {biometricUnlocking ? (
         <Notice text={t("unlockingWallet")} onDismiss={() => undefined} />
+      ) : sphincsSigningCount > 0 ? (
+        <Notice text={t("signingWalletTransaction")} />
       ) : null}
       <KeyboardAvoidingView
         behavior="height"

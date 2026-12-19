@@ -190,6 +190,9 @@ importers:
       '@khie/background-service':
         specifier: file:modules/khie-background
         version: file:modules/khie-background(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))
+      '@khie/sphincs-native':
+        specifier: file:modules/khie-sphincs
+        version: file:modules/khie-sphincs(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))
       '@khie/trust-wallet':
         specifier: file:modules/trust-wallet
         version: file:modules/trust-wallet(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))
@@ -1109,6 +1112,12 @@ packages:
 
   '@khie/background-service@file:modules/khie-background':
     resolution: {directory: modules/khie-background, type: directory}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
+
+  '@khie/sphincs-native@file:modules/khie-sphincs':
+    resolution: {directory: modules/khie-sphincs, type: directory}
     peerDependencies:
       expo: '*'
       react-native: '*'
@@ -5456,6 +5465,11 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@khie/background-service@file:modules/khie-background(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))':
+    dependencies:
+      expo: 59.0.3(@babel/core@7.29.7(supports-color@10.2.2))(@expo/dom-webview@59.0.0)(react-native-worklets@0.14.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2))(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)(typescript@7.0.2)
+      react-native: 0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2)
+
+  '@khie/sphincs-native@file:modules/khie-sphincs(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))':
     dependencies:
       expo: 59.0.3(@babel/core@7.29.7(supports-color@10.2.2))(@expo/dom-webview@59.0.0)(react-native-worklets@0.14.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2))(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)(typescript@7.0.2)
       react-native: 0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2)

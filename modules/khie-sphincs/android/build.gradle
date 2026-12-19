@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.khie.wallet'
+version = '0.1.0'
+
+android {
+  namespace 'expo.modules.khiesphincs'
+}
+
+dependencies {
+  implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
+  testImplementation 'junit:junit:4.13.2'
+}

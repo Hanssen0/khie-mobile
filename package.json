@@ -22,6 +22,7 @@
     "@ckb-ccc/sphincs-lock": "0.0.0-canary-55618aae0b9966ce4ee5c1e59a8f09e1e87d7c3d",
     "@craftzdog/react-native-buffer": "6.1.3",
     "@khie/background-service": "file:modules/khie-background",
+    "@khie/sphincs-native": "file:modules/khie-sphincs",
     "@khie/trust-wallet": "file:modules/trust-wallet",
     "@libp2p/circuit-relay-v2": "4.2.20",
     "@libp2p/identify": "4.1.21",

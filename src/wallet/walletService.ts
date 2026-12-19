@@ -1,8 +1,9 @@
 import type { WalletCredential, WalletVault } from "../storage/walletVault";
 import { secureRandomBytes } from "./cryptoProvider";
 import { assertValidMnemonic, deriveAccount, mnemonicFromEntropy } from "./derivation";
+import { deriveSphincsPublicKey } from "./sphincsBackend";
 import { assertWalletPassword } from "./password";
-import { SPHINCS_ALGORITHM, type MnemonicAlgorithm, type WalletState } from "./types";
+import { SPHINCS_ALGORITHM, SPHINCS_DERIVATION_PATH, type AccountDescriptor, type MnemonicAlgorithm, type WalletState } from "./types";
 
 export function generateMnemonic(
   algorithm: MnemonicAlgorithm = "secp256k1",
@@ -15,6 +16,19 @@ export function generateMnemonic(
   }
 }
 
+async function deriveDescriptor(mnemonic: string, algorithm: MnemonicAlgorithm): Promise<AccountDescriptor> {
+  if (algorithm === SPHINCS_ALGORITHM) {
+    return {
+      algorithm,
+      derivationPath: SPHINCS_DERIVATION_PATH,
+      publicKey: await deriveSphincsPublicKey(mnemonic),
+    };
+  }
+  const { account, privateKey } = deriveAccount(mnemonic);
+  privateKey.fill(0);
+  return account;
+}
+
 export async function persistWallet(
   vault: WalletVault,
   mnemonicValue: string,
@@ -22,8 +36,7 @@ export async function persistWallet(
   algorithm: MnemonicAlgorithm = "secp256k1",
 ): Promise<WalletState> {
   const mnemonic = assertValidMnemonic(mnemonicValue);
-  const { account, privateKey } = deriveAccount(mnemonic, algorithm);
-  privateKey.fill(0);
+  const account = await deriveDescriptor(mnemonic, algorithm);
   return vault.save(account, mnemonic, credential);
 }
 
@@ -36,8 +49,7 @@ export async function persistFirstMnemonicWallet(
 ): Promise<WalletState> {
   const mnemonic = assertValidMnemonic(mnemonicValue);
   const password = assertWalletPassword(passwordValue);
-  const { account, privateKey } = deriveAccount(mnemonic, algorithm);
-  privateKey.fill(0);
+  const account = await deriveDescriptor(mnemonic, algorithm);
   return vault.save(
     account,
     mnemonic,
