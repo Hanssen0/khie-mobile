@@ -1,5 +1,13 @@
 # khie-wallet
 
+## 0.9.2
+
+### Patch Changes
+
+- bb4f380: Clear Khie's cached cell and transaction data when connecting to or disconnecting from an app. This also clears local tracking of pending transfers and unconfirmed change; transactions already submitted to the network are not canceled.
+- 237fd09: Keep Android responsive during post-quantum wallet creation, restoration, and transaction signing. Existing wallets and addresses are unchanged.
+- 77fe3ec: Use stable CCC packages for CKB transactions and post-quantum wallet support.
+
 ## 0.9.1
 
 ### Patch Changes
