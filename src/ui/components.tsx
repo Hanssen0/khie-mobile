@@ -96,9 +96,21 @@ export function BackButton({ onPress }: { onPress: () => void }) {
   return <PaperButton compact icon="arrow-left" onPress={onPress} style={styles.backButton}>{t("back")}</PaperButton>;
 }
 
-export function Notice({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+export function Notice({ text, onDismiss }: { text: string; onDismiss?: () => void }) {
   const { t } = useI18n();
-  return <Portal><Snackbar visible onDismiss={onDismiss} action={{ label: t("close"), onPress: onDismiss }} wrapperStyle={styles.snackbar}>{text}</Snackbar></Portal>;
+  return (
+    <Portal>
+      <Snackbar
+        visible
+        onDismiss={onDismiss ?? (() => undefined)}
+        duration={onDismiss ? undefined : Infinity}
+        action={onDismiss ? { label: t("close"), onPress: onDismiss } : undefined}
+        wrapperStyle={styles.snackbar}
+      >
+        {text}
+      </Snackbar>
+    </Portal>
+  );
 }
 
 export function LoadingScreen() {
