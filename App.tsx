@@ -1262,10 +1262,11 @@ function WalletApp({
           signal.throwIfAborted();
           const context = takeApprovedContext();
           const next = networkFromId(networkId);
-          const signer = new KhieSignerAdapter(
+          const signer = await KhieSignerAdapter.forConnection(
             clients.current[next],
             context.backend,
           );
+          validateApprovedContext(context);
           signal.throwIfAborted();
           networkRef.current = next;
           signerRef.current = signer;
@@ -1289,6 +1290,16 @@ function WalletApp({
     const session = new KhieProviderSession({
       endpointUrl,
       handler,
+      onPairingChange: () => {
+        // A pairing change resets the wallet's shared CCC cell and transaction
+        // cache, including pending cell marks. Transport reconnects preserve it;
+        // the dApp's own cache is independent.
+        void Promise.all(
+          Object.values(clients.current).map(({ cache }) => cache.clear()),
+        ).catch((cause: unknown) => {
+          console.error("Failed to clear Khie client caches", cause);
+        });
+      },
       onStateChange: (next) => {
         if (closed) return;
         setSessionState(next);

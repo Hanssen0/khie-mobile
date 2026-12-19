@@ -335,3 +335,93 @@ describe("KhieProviderSession pairing lifetime", () => {
     expect(unpair).toHaveBeenCalledWith(peerId);
   });
 });
+
+describe("KhieProviderSession pairing changes", () => {
+  function setup(getPeer = async () => ({ metadata: new Map() })) {
+    const id = "12D3KooWEUcGkHCFDcU5HucKpknW8iLt36UdGoxD2sGNkXQ8U8db";
+    const peer = {
+      equals: (other: PeerId) => other.toString() === id,
+      toString: () => id,
+    } as PeerId;
+    const onPairingChange = vi.fn();
+    const session = new KhieProviderSession({
+      endpointUrl: "https://example.com/khie",
+      handler: () => undefined,
+      onPairingChange,
+    });
+    const node = new EventTarget();
+    const subscribe = (type: string) => (listener: (peerId: PeerId) => void) => {
+      const handler = () => listener(peer);
+      node.addEventListener(type, handler);
+      return () => node.removeEventListener(type, handler);
+    };
+    const emit = (type: string) => node.dispatchEvent(new CustomEvent(type, { detail: peer }));
+    const noopSubscription = () => () => undefined;
+    Object.assign(node, {
+      getConnections: () => [],
+      getMultiaddrs: () => [],
+      peerStore: { get: getPeer },
+      services: {
+        jsonRpc: { onError: noopSubscription },
+        pairing: {
+          onError: noopSubscription,
+          onPaired: subscribe("paired"),
+          onSecretChanged: noopSubscription,
+          onUnpaired: subscribe("unpaired"),
+          refresh: () => undefined,
+          unpair: async () => emit("unpaired"),
+        },
+      },
+      stop: async () => undefined,
+    });
+    Object.assign(session, { node });
+    (session as unknown as { observe: (node: EventTarget) => void }).observe(node);
+    return { emit, onPairingChange, session };
+  }
+
+  it("notifies once on pairing and remote unpair, not on transport flaps", async () => {
+    const { emit, onPairingChange, session } = setup();
+    emit("paired");
+    emit("paired");
+    expect(onPairingChange).toHaveBeenCalledTimes(1);
+
+    emit("peer:disconnect");
+    emit("peer:connect");
+    await vi.waitFor(() => expect(session.snapshot.remotePeer).toBeDefined());
+    expect(onPairingChange).toHaveBeenCalledTimes(1);
+
+    emit("unpaired");
+    emit("unpaired");
+    await session.close();
+    expect(onPairingChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not restore a peer snapshot when its pending lookup resolves after close", async () => {
+    const peerLookup = Promise.withResolvers<{ metadata: Map<string, Uint8Array> }>();
+    const getPeer = vi.fn(() => peerLookup.promise);
+    const { emit, session } = setup(getPeer);
+
+    emit("paired");
+    expect(getPeer).toHaveBeenCalledOnce();
+    expect(session.snapshot.paired).toBe(true);
+
+    await session.close();
+    peerLookup.resolve({ metadata: new Map() });
+    await peerLookup.promise;
+
+    expect(session.snapshot).toMatchObject({ paired: false, remotePeer: undefined });
+  });
+
+  it.each(["unpair", "close"] as const)(
+    "notifies once when Khie calls %s on a paired session",
+    async (action) => {
+      const { emit, onPairingChange, session } = setup();
+      emit("paired");
+      await session[action]();
+      expect(onPairingChange).toHaveBeenCalledTimes(2);
+      expect(session.snapshot.paired).toBe(false);
+      await session.close();
+      expect(onPairingChange).toHaveBeenCalledTimes(2);
+    },
+  );
+});

@@ -21,6 +21,14 @@ export class KhieSignerAdapter extends Signer {
     this.reader = backend.getReadOnlySigner(client);
   }
 
+  static async forConnection(
+    client: Signer["client"],
+    backend: SigningBackend,
+  ): Promise<KhieSignerAdapter> {
+    await client.cache.clear();
+    return new KhieSignerAdapter(client, backend);
+  }
+
   override get type(): SignerType {
     return this.reader.type;
   }
