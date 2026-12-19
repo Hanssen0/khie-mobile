@@ -75,6 +75,7 @@ export type KhieProviderSessionError = {
 export type KhieProviderSessionConfig = {
   endpointUrl: string;
   handler: Handler;
+  onPairingChange?: () => void;
   onStateChange?: (state: KhieProviderSessionState) => void;
   pairedPeerTimeoutMs?: number;
   relayAddress?: string;
@@ -349,6 +350,9 @@ export class KhieProviderSession {
     this.subscriptions.splice(0).forEach((unsubscribe) => unsubscribe());
     const relayController = this.relayController;
     this.relayController = undefined;
+    if (this.state.paired) {
+      this.patchState({ paired: false, remotePeer: undefined });
+    }
     try {
       if (this.node && this.pairedPeer) {
         await this.node.services.pairing.unpair(this.pairedPeer);
@@ -478,7 +482,11 @@ export class KhieProviderSession {
   }
 
   private patchState(patch: Partial<KhieProviderSessionState>): void {
+    const wasPaired = this.state.paired;
     this.state = { ...this.state, ...patch };
+    if (this.state.paired !== wasPaired) {
+      this.config.onPairingChange?.();
+    }
     this.config.onStateChange?.(this.state);
   }
 

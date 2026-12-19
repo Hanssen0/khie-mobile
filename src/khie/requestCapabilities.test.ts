@@ -34,14 +34,17 @@ describe("Khie RPC wallet capabilities", () => {
       privateKey.fill(0);
       const unlock = vi.fn(async () => mnemonic);
       const backend = new LocalMnemonicSigningBackend(account, unlock);
-      const signer = new KhieSignerAdapter(currentClient, backend);
+      let signer = new KhieSignerAdapter(currentClient, backend);
+      const clearCache = vi.spyOn(currentClient.cache, "clear");
       const queue = new ApprovalQueue();
-      const signOnly = vi.spyOn(signer, "signOnlyTransaction");
       const enqueue = vi.spyOn(queue, "enqueue");
       const notifyWallet = vi.fn();
       const owner = SignerJsonRpcProviderSession.open({
         getSigner: () => signer,
-        connect: async () => signer,
+        connect: async () => {
+          signer = await KhieSignerAdapter.forConnection(currentClient, backend);
+          return signer;
+        },
         confirmRequest: async (request, options) => {
           if (!isKhieSigningRequestSupported(request, backend.capabilities)) {
             notifyWallet();
@@ -66,12 +69,26 @@ describe("Khie RPC wallet capabilities", () => {
         const info = await rpc("get_info", "info") as { session_id: string; sign_type: SignerSignType };
         expect(info.sign_type).toBe(SignerSignType.Unknown);
         const sessionId = info.session_id;
+        const rejected = rpc("connect", "rejected-connect", sessionId, networkId);
+        const rejection = expect(rejected).rejects.toMatchObject({
+          code: SignerJsonRpcErrorCode.UserRejected,
+        });
+        await vi.waitFor(() => expect(queue.current?.request).toEqual({ method: "connect", networkId }));
+        expect(clearCache).not.toHaveBeenCalled();
+        queue.respond(queue.current!.id, false);
+        await rejection;
+        expect(clearCache).not.toHaveBeenCalled();
+        await vi.waitFor(() => expect(queue.current).toBeUndefined());
+
         const connect = rpc("connect", "connect", sessionId, networkId);
         await vi.waitFor(() => expect(queue.current?.request).toEqual({ method: "connect", networkId }));
         expect(owner.value.isConnected).toBe(false);
+        expect(clearCache).not.toHaveBeenCalled();
         queue.respond(queue.current!.id, true);
         await expect(connect).resolves.toBeNull();
         expect(owner.value.isConnected).toBe(true);
+        expect(clearCache).toHaveBeenCalledOnce();
+        const signOnly = vi.spyOn(signer, "signOnlyTransaction");
         expect(unlock).not.toHaveBeenCalled();
 
         const { script: lock } = await signer.getRecommendedAddressObj();
@@ -99,7 +116,7 @@ describe("Khie RPC wallet capabilities", () => {
             message: "User rejected request",
           });
         expect(queue.current).toBeUndefined();
-        expect(enqueue).toHaveBeenCalledOnce();
+        expect(enqueue).toHaveBeenCalledTimes(2);
         expect(notifyWallet).toHaveBeenCalledTimes(2);
         expect(unlock).not.toHaveBeenCalled();
 

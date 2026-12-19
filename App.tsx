@@ -1262,10 +1262,11 @@ function WalletApp({
           signal.throwIfAborted();
           const context = takeApprovedContext();
           const next = networkFromId(networkId);
-          const signer = new KhieSignerAdapter(
+          const signer = await KhieSignerAdapter.forConnection(
             clients.current[next],
             context.backend,
           );
+          validateApprovedContext(context);
           signal.throwIfAborted();
           networkRef.current = next;
           signerRef.current = signer;
@@ -1289,6 +1290,15 @@ function WalletApp({
     const session = new KhieProviderSession({
       endpointUrl,
       handler,
+      onPairingChange: () => {
+        // Only reset wallet-owned chain data. Transport reconnects preserve
+        // the pairing, and the dApp maintains its own client/cache.
+        void Promise.all(
+          Object.values(clients.current).map(({ cache }) => cache.clear()),
+        ).catch((cause: unknown) => {
+          console.error("Failed to clear Khie client caches", cause);
+        });
+      },
       onStateChange: (next) => {
         if (closed) return;
         setSessionState(next);
