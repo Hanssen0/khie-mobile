@@ -220,6 +220,8 @@ jobs:
           fi
           cat >> "$notes" <<'EOF'
 
+          ## APK architectures
+
           - `arm64-v8a`: current Android phones and tablets
           - `armeabi-v7a`: older 32-bit ARM devices
           - `x86`: older 32-bit Android emulators and Intel devices
