@@ -123,6 +123,7 @@ import {
   isVersionNewer,
   selectAndroidApk,
 } from "./src/update/githubRelease";
+import { pairingDiagnostics } from "./src/runtime/pairingDiagnostics";
 import { DeveloperModeProvider } from "./src/ui/developerMode";
 import {
   AppDialogProvider,
@@ -357,10 +358,12 @@ function WalletApp({
       void connectorEndpointFromDeepLink(value).then(
         (endpoint) => {
           if (!active || currentDeliveryId !== deliveryId || !endpoint) return;
+          pairingDiagnostics.record("link.decoded");
           setPendingKhieEndpoint(endpoint);
         },
         () => {
           if (active && currentDeliveryId === deliveryId) {
+            pairingDiagnostics.record("link.decode.failure");
             setNotice(tRef.current("incompatiblePairingCode"));
           }
         },
@@ -1380,7 +1383,10 @@ function WalletApp({
     pairingInProgressRef.current = true;
     setPairing(true);
     try {
-      return await session.pair(endpoint);
+      pairingDiagnostics.record("app.pair.begin");
+      const paired = await session.pair(endpoint);
+      pairingDiagnostics.record(paired ? "app.pair.success" : "app.pair.failure");
+      return paired;
     } finally {
       pairingInProgressRef.current = false;
       setPairing(false);
