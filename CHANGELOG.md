@@ -1,5 +1,11 @@
 # khie-wallet
 
+## 0.9.3
+
+### Patch Changes
+
+- 589ae89: Update Android wallet dependencies, including Expo, peer-to-peer connectivity, and cryptography libraries.
+
 ## 0.9.2
 
 ### Patch Changes
