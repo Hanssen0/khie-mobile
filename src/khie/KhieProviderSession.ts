@@ -22,6 +22,7 @@ import {
   KHIE_PAIRING_PROTOCOL,
 } from "./protocol";
 import { khieTrace } from "../runtime/khieTrace";
+import { pairingDiagnostics } from "../runtime/pairingDiagnostics";
 
 type ProviderJsonRpcComponents = Libp2p.JsonRpcServiceComponents & {
   pairing: Libp2p.PairingService;
@@ -119,6 +120,7 @@ export class KhieProviderSession {
     if (this.node || this.abortController.signal.aborted) {
       return;
     }
+    pairingDiagnostics.record("session.start.begin");
     khieTrace("session.start.begin");
     try {
       const node = await createProviderNode(
@@ -132,6 +134,7 @@ export class KhieProviderSession {
         this.abortController.signal,
       );
       this.node = node;
+      pairingDiagnostics.record("session.start.ready");
       khieTrace("session.start.ready", { peerId: node.peerId.toString() });
       this.observe(node);
       this.patchState({ ready: true });
@@ -140,6 +143,7 @@ export class KhieProviderSession {
       if (this.abortController.signal.aborted) {
         return;
       }
+      pairingDiagnostics.record("session.start.failure");
       this.reportError(cause);
       throw cause;
     }
@@ -154,6 +158,7 @@ export class KhieProviderSession {
 
     const previous = this.relayController;
     const startedAt = Date.now();
+    pairingDiagnostics.record("relay.begin");
     khieTrace("relay.connect.begin", { address });
     let controller: Libp2p.RelayConnectionController | undefined;
     try {
@@ -166,6 +171,7 @@ export class KhieProviderSession {
             return;
           }
           if (connection) {
+            pairingDiagnostics.record("relay.ready");
             khieTrace("relay.connect.success", {
               durationMs: Date.now() - startedAt,
               ...connectionDetails(connection),
@@ -181,6 +187,7 @@ export class KhieProviderSession {
             return;
           }
 
+          pairingDiagnostics.record("relay.lost");
           khieTrace("relay.connection.closed", { address });
           this.patchState({
             relayConnected: false,
@@ -205,6 +212,7 @@ export class KhieProviderSession {
       ) {
         return false;
       }
+      pairingDiagnostics.record("relay.failure");
       khieTrace("relay.connect.failure", {
         durationMs: Date.now() - startedAt,
         error: errorDetails(cause),
@@ -232,7 +240,10 @@ export class KhieProviderSession {
     this.patchState({ error: undefined, pairingWaitingForPeer: false });
     const startedAt = Date.now();
     try {
+      pairingDiagnostics.record("pair.begin");
+      pairingDiagnostics.record(this.snapshot.relayConnected ? "pair.relay.ready" : "pair.relay.pending");
       const target = await decodePairingEndpointMobile(endpoint, "connector");
+      pairingDiagnostics.record("pair.decoded");
       khieTrace("pair.begin", {
         addresses: target.addresses.map(String),
       });
@@ -240,17 +251,18 @@ export class KhieProviderSession {
         [],
         async ({ index, resolve, reject }) => {
           const dialStartedAt = Date.now();
+          pairingDiagnostics.record("dial.begin");
+          let timeout: AbortSignal | undefined;
           try {
+            timeout = AbortSignal.timeout(PAIR_DIAL_TIMEOUT_MS);
             const connection = await node.dial(target.addresses, {
-              signal: ccc.abortSignalAny([
-                signal,
-                AbortSignal.timeout(PAIR_DIAL_TIMEOUT_MS),
-              ]),
+              signal: ccc.abortSignalAny([signal, timeout]),
             });
             signal.throwIfAborted();
             if (connection.status !== "open") {
               throw new Error("Peer connection closed while dialing");
             }
+            pairingDiagnostics.record("dial.success");
             khieTrace("pair.dial.success", {
               attempt: index + 1,
               durationMs: Date.now() - dialStartedAt,
@@ -262,6 +274,7 @@ export class KhieProviderSession {
             if (signal.aborted) {
               return reject(signal.reason ?? cause);
             }
+            pairingDiagnostics.record(timeout?.aborted ? "dial.timeout" : "dial.failure");
             khieTrace("pair.dial.failure", {
               attempt: index + 1,
               durationMs: Date.now() - dialStartedAt,
@@ -279,11 +292,14 @@ export class KhieProviderSession {
         },
         { repeat: PAIR_DIAL_RETRY_INTERVAL_MS, signal },
       );
+      pairingDiagnostics.record("handshake.begin");
       await node.services.pairing.pair(target, { signal });
+      pairingDiagnostics.record("pair.success");
       khieTrace("pair.success", { durationMs: Date.now() - startedAt });
       this.patchState({ error: undefined });
       return true;
     } catch (cause) {
+      pairingDiagnostics.record(signal.aborted ? "pair.cancelled" : "pair.failure");
       khieTrace("pair.failure", {
         durationMs: Date.now() - startedAt,
         error: errorDetails(cause),
@@ -411,6 +427,7 @@ export class KhieProviderSession {
         }
         this.pairedPeer = peerId;
         this.pairedPeerName = name;
+        pairingDiagnostics.record("pair.peer.confirmed");
         khieTrace("pair.event.paired", { peerId: peerId.toString(), name });
         this.disconnectedAt = undefined;
         this.patchState({ paired: true });

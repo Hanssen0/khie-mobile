@@ -1,9 +1,11 @@
+import * as Clipboard from "expo-clipboard";
 import { useIsFocused } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, View } from "react-native";
 import { Button as PaperButton, Card as PaperCard, Divider, HelperText, Icon, IconButton, List, Portal, Dialog, SegmentedButtons, Switch, Text } from "react-native-paper";
 import { KeyboardAvoidingView, KeyboardAwareScrollView, KeyboardController } from "react-native-keyboard-controller";
 
+import { pairingDiagnostics } from "../runtime/pairingDiagnostics";
 import { useI18n } from "../i18n";
 import { type NetworkRpcUrls, clientForNetwork, isRpcUrl, DEFAULT_NETWORK_RPC_URLS } from "../wallet/network";
 import { MIN_WALLET_PASSWORD_LENGTH } from "../wallet/password";
@@ -24,9 +26,22 @@ export function SettingsScreen({ backend, network, profile, wallets, rpcUrls, th
   onChangeNetwork: (network: Network) => void; onChangeBiometricUnlock: (enabled: boolean) => Promise<void>; onChangeMasterPassword: (oldPassword: string, newPassword: string) => Promise<void>; onSelectWallet: (walletId: string) => Promise<void>; onAddWallet: () => void; onManageTrustDevice: () => void; onRemoveWallet: (walletId: string) => Promise<void>; onSaveRpcUrls: (urls: NetworkRpcUrls) => Promise<void>; onChangeThemePreference: (preference: ThemePreference) => Promise<void>; onChangeAutomaticUpdateChecks: (enabled: boolean) => Promise<void>; onCheckForUpdates: () => Promise<void> | void; onDownloadUpdate: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  const { developerMode, setDeveloperMode } = useDeveloperMode();
+  const { developerMode, setDeveloperMode, pairingDiagnosticsEnabled, setPairingDiagnosticsEnabled } = useDeveloperMode();
   const sphincs = isExperimentalSphincs(profile);
   const appDialog = useAppDialog();
+  const copyPairingDiagnostics = async () => {
+    const report = pairingDiagnostics.report();
+    if (!report) {
+      appDialog.show(t("pairingDiagnostics"), t("pairingDiagnosticsEmpty"));
+      return;
+    }
+    try {
+      const copied = await Clipboard.setStringAsync(report);
+      appDialog.show(t("pairingDiagnostics"), t(copied ? "pairingDiagnosticsCopied" : "pairingDiagnosticsCopyFailed"));
+    } catch {
+      appDialog.show(t("pairingDiagnostics"), t("pairingDiagnosticsCopyFailed"));
+    }
+  };
   const isFocused = useIsFocused();
   const revealController = useRef<AbortController | undefined>(undefined);
   const revealGeneration = useRef(0);
@@ -169,6 +184,10 @@ export function SettingsScreen({ backend, network, profile, wallets, rpcUrls, th
         {developerMode && updateAvailable && updateAsset ? <Text variant="bodySmall" selectable style={styles.mono}>{updateAsset.name}</Text> : null}<Divider />
         <List.Item accessibilityRole="switch" accessibilityState={{ checked: updateSettings.automaticChecks }} style={styles.appInformationSwitch} title={t("automaticUpdateChecks")} right={() => <View pointerEvents="none"><Switch value={updateSettings.automaticChecks} /></View>} onPress={() => void onChangeAutomaticUpdateChecks(!updateSettings.automaticChecks).catch((cause) => appDialog.show(t("unableToSave"), errorMessage(cause, t)))} />
         <List.Item accessibilityRole="switch" accessibilityState={{ checked: !developerMode }} style={styles.appInformationSwitch} title={t("developerMode")} description={t("developerModeDescription")} right={(props) => <View pointerEvents="none" style={[props.style, styles.listItemCenteredAccessory]}><Switch value={!developerMode} /></View>} onPress={() => setDeveloperMode(!developerMode)} />
+        {developerMode ? <>
+          <List.Item accessibilityRole="switch" accessibilityState={{ checked: pairingDiagnosticsEnabled }} style={styles.appInformationSwitch} title={t("pairingDiagnostics")} description={t("pairingDiagnosticsDescription")} descriptionNumberOfLines={4} right={(props) => <View pointerEvents="none" style={[props.style, styles.listItemCenteredAccessory]}><Switch value={pairingDiagnosticsEnabled} /></View>} onPress={() => setPairingDiagnosticsEnabled(!pairingDiagnosticsEnabled)} />
+          {pairingDiagnosticsEnabled ? <List.Item title={t("pairingDiagnosticsCopy")} left={(props) => <List.Icon {...props} icon="content-copy" />} onPress={() => void copyPairingDiagnostics()} /> : null}
+        </> : null}
       </PaperCard.Content><PaperCard.Actions style={styles.cardActions}><PaperButton mode="text" icon="refresh" loading={checkingForUpdates} disabled={checkingForUpdates} onPress={() => void onCheckForUpdates()}>{t("checkForUpdates")}</PaperButton><PaperButton mode="contained" icon="download" disabled={!updateAvailable} onPress={() => void onDownloadUpdate()}>{t("downloadUpdate")}</PaperButton></PaperCard.Actions></PaperCard>
     </KeyboardAwareScrollView>
     <ChangeMasterPasswordDialog visible={changePasswordOpen} onDismiss={() => setChangePasswordOpen(false)} onSubmit={onChangeMasterPassword} />
