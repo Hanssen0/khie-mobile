@@ -1,0 +1,42 @@
+name: Fast-forward reviewed Dependabot PR
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.repository == 'Hanssen0/khie-mobile' &&
+      github.run_attempt == '1' &&
+      github.event.issue.pull_request != null &&
+      github.event.comment.user.id == 343111139 &&
+      startsWith(github.event.comment.body, '/dependabot-merge ')
+    # Serialize authorized attempts only. The server also enforces fast-forward.
+    concurrency:
+      group: dependabot-merge
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Check out trusted default-branch workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Fast-forward to the reviewed commit
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const merge = require('./scripts/dependabot-merge.cjs');
+            await merge({ github, context, core, policy: {
+              baseBranch: "dev",
+              requiredWorkflows: ["test.yml", "test-apk.yml"],
+            } });
