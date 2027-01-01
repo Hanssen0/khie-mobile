@@ -227,11 +227,11 @@ importers:
         specifier: 2.5.1
         version: 2.5.1
       '@noble/post-quantum':
-        specifier: 0.8.1
-        version: 0.8.1
+        specifier: 0.8.2
+        version: 0.8.2
       '@react-native-vector-icons/material-design-icons':
-        specifier: 14.0.2
-        version: 14.0.2(@react-native/assets-registry@0.86.3)(expo-font@59.0.1(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
+        specifier: 14.0.3
+        version: 14.0.3(@react-native/assets-registry@0.86.3)(expo-font@59.0.1(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@react-navigation/bottom-tabs':
         specifier: ^7.18.18
         version: 7.24.0(a33ca06435d1f2dd7d419edd482be706)
@@ -1251,8 +1251,8 @@ packages:
     resolution: {integrity: sha512-9ce7fJde2iItyW7zUS4GH3d3xhOshmLs9+a7Lv1nKyNELuLs0ylq9+wT6ASuERGjac0wH0MqaNlMcCAJRDYAtw==}
     engines: {node: '>= 20.19.0'}
 
-  '@noble/post-quantum@0.8.1':
-    resolution: {integrity: sha512-Z0xcFaLfURnLVOv5cr2a++ISaHxYd8a61lJAYjwMYfEWZvhC6tdaacSK5mIuLTnDEjVNq63CHJv9Y4Xm4rDdvg==}
+  '@noble/post-quantum@0.8.2':
+    resolution: {integrity: sha512-3E0/EBsEeqPSJJnksi9d7wSoDEcQn1wQDcgFtj7oNedjlJ/4dGXWcSWjueHEi96QrS6zqS0ZZmpwHbKeDWWUEg==}
     engines: {node: '>= 20.19.0'}
 
   '@node-datachannel/android-arm64@0.33.4':
@@ -1451,8 +1451,8 @@ packages:
       expo-font:
         optional: true
 
-  '@react-native-vector-icons/material-design-icons@14.0.2':
-    resolution: {integrity: sha512-ltK/D/9rcfH98qhZReuqcH51LzFPwgB9biR2f6yp9vT+D4YAu8/cmJjcN+otOKFTU0FwYALzUwJDZbTO6ZVZ+w==}
+  '@react-native-vector-icons/material-design-icons@14.0.3':
+    resolution: {integrity: sha512-ZP6FTlDg2eS0nIkUj1JBN8ZvV5o9FYvhLRDHq5aPHwi5KXtntJHl1QF/TEE3otMK54qcm/Ybf22Nb2fTJcuAAg==}
     engines: {node: '>= 18.0.0'}
     peerDependencies:
       expo: '*'
@@ -5783,7 +5783,7 @@ snapshots:
       '@noble/curves': 2.5.0
       '@noble/hashes': 2.5.0
 
-  '@noble/post-quantum@0.8.1':
+  '@noble/post-quantum@0.8.2':
     dependencies:
       '@noble/curves': 2.5.2
       '@noble/hashes': 2.5.1
@@ -5980,7 +5980,7 @@ snapshots:
       '@react-native/assets-registry': 0.86.3
       expo-font: 59.0.1(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
 
-  '@react-native-vector-icons/material-design-icons@14.0.2(@react-native/assets-registry@0.86.3)(expo-font@59.0.1(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)':
+  '@react-native-vector-icons/material-design-icons@14.0.3(@react-native/assets-registry@0.86.3)(expo-font@59.0.1(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)':
     dependencies:
       '@react-native-vector-icons/common': 14.0.2(@react-native/assets-registry@0.86.3)(expo-font@59.0.1(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react-native@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       react: 19.3.0
